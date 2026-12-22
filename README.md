@@ -3,14 +3,24 @@
 <p align="center">
     <a href="https://moonland-prod.firebaseapp.com/meridian/studio"><strong>Open the editor</strong></a>
     &nbsp; · &nbsp;
-    <a href="https://moonland-prod.web.app/meridian/"><strong>Walk the tour</strong></a>
+    <a href="https://moonland-prod.web.app/meridian/explore"><strong>Explore the collection</strong></a>
     &nbsp; · &nbsp;
     <a href="./migration/README.md">Rehearse a migration</a>
 </p>
 
 MoonLand started in April 2018 with a simple interaction. Point at a door in a 360° photo and choose where it leads. **Meridian** adds the step through the door.
 
-## First walk
+## Three places &nbsp; / &nbsp; Ten viewpoints
+
+| 01 &nbsp; Ukraine | 02 &nbsp; Ireland | 03 &nbsp; South Africa |
+| --- | --- | --- |
+| [![Sunlight through the ballroom doors](hosting/gallery/old_hall-thumb.webp)](https://moonland-prod.web.app/meridian/demo/sharivka) | [![Ballycorus stone chimney](hosting/gallery/smelting_tower_01-thumb.webp)](https://moonland-prod.web.app/meridian/demo/ballycorus) | [![Lythwood terrace under the trees](hosting/gallery/lythwood_terrace-thumb.webp)](https://moonland-prod.web.app/meridian/demo/lythwood) |
+| [**Sharivka ↗**](https://moonland-prod.web.app/meridian/demo/sharivka) · 3 stops | [**Ballycorus ↗**](https://moonland-prod.web.app/meridian/demo/ballycorus) · 3 stops | [**Lythwood ↗**](https://moonland-prod.web.app/meridian/demo/lythwood) · 4 stops |
+| Walk under the balcony. Turn left in the sun gallery to find the bay window. | Follow the hill path through the arch. Choose **Look up** to see a circle of sky. | Cross the lawn into the lodge. The guest room is a separate jump from the lounge. |
+
+[Explore the collection](https://moonland-prod.web.app/meridian/explore) with the arrow keys or select a photograph. Each tour opens without sign-in. The [routes](hosting/showcase.ts) and photographs ship with the website. The maps show the order of the stops. Distances and headings are approximate.
+
+## The movement study
 
 **Try it in a WebGL 2 browser.** Look toward the sea, walk from the shade onto the lawn, then turn around to see where you started.
 
@@ -78,12 +88,18 @@ The terrace experiment adds approximate floor and wall distances fitted to those
 
 ## How the release stays isolated
 
-Firebase Hosting serves Meridian under `/meridian/`. The root and legacy tour URLs stay in [maintenance](maintenance/). The [release workflow](.github/workflows/meridian.yml) packages only the browser app, licensed assets and maintenance files. The [Hosting configuration](firebase.meridian.json) has no database, storage or functions deploy targets.
+Firebase Hosting serves Meridian under `/meridian/`. The homepage redirects to the collection. Legacy tour URLs stay in [maintenance](maintenance/). The [release workflow](.github/workflows/meridian.yml) packages only the browser app, licensed assets and maintenance files. The [Hosting configuration](firebase.meridian.json) has no database, storage or functions deploy targets.
 
 The [Firestore policy](firestore.meridian.rules) permits authenticated authoring only in new Meridian paths. Shared links resolve an exact publication key. Anonymous listing, draft reads, original downloads and legacy access stay denied. [Cloud Storage](storage.maintenance.rules) stays closed. The pilot stores media as immutable 512 KiB parts in Firestore. Reads scale with bytes and visit count. Removed assets and interrupted uploads can still consume storage. Use dedicated object storage and a retention policy before expanding beyond the pilot.
 
 CI exercises both policies in [Firebase emulators](https://firebase.google.com/docs/rules/unit-tests) using synthetic data. These tests cover client access. Legacy download tokens, server permissions and authenticated ownership need separate review before any customer cutover.
 
 ### Credits
+
+The collection uses [CC0 photography from Poly Haven](https://polyhaven.com/license). The gallery serves perspective covers and 2K or 4K WebP panoramas derived from the original tone-mapped images.
+
+- **Sergej Majboroda** · [Old Hall](https://polyhaven.com/a/old_hall) / [Large Corridor](https://polyhaven.com/a/large_corridor) / [Old Room](https://polyhaven.com/a/old_room)
+- **Savva Zakharov** · [Smelting Tower 02](https://polyhaven.com/a/smelting_tower_02) / [01](https://polyhaven.com/a/smelting_tower_01) / [Interior](https://polyhaven.com/a/smelting_tower_interior)
+- **Greg Zaal** · [Lythwood Field](https://polyhaven.com/a/lythwood_field) / [Terrace](https://polyhaven.com/a/lythwood_terrace) / [Lounge](https://polyhaven.com/a/lythwood_lounge) / [Room](https://polyhaven.com/a/lythwood_room)
 
 Dario Barresi photographed [Sundowner Deck](https://polyhaven.com/a/sundowner_deck) and [Sundowner Overlook](https://polyhaven.com/a/sundowner_overlook). The local previews use tone-mapped derivatives under [CC0](https://polyhaven.com/license). The [asset directory](prototype/assets/) includes the font licenses for Manrope, Space Grotesk, Anton and Bodoni Moda.

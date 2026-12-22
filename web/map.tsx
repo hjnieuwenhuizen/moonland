@@ -2,7 +2,8 @@ import type { JSX } from 'preact'
 import type { Scene, Tour } from '../domain/tour.ts'
 import type { Camera } from './camera.ts'
 import { Icon } from './icons.tsx'
-import { thumbnail } from './api.ts'
+import { useEffect, useRef } from 'preact/hooks'
+import { gallery, thumbnail } from './api.ts'
 
 export const number = (i: number): string => String(i + 1).padStart(2, '0')
 const contours = Array.from({ length: 45 }, (_, n) => {
@@ -25,10 +26,18 @@ export function RouteMap({ camera, tour, navigate }: RouteProps): JSX.Element {
         }) ?? []
     const sample = scene?.id === 'deck' || scene?.id === 'overlook'
     const nodes =
-        sample && tour.scenes.length === 2
+        gallery || (sample && tour.scenes.length === 2)
             ? tour.scenes
             : ([...new Set([scene, ...neighbors])].filter(Boolean).slice(0, 5) as Scene[])
     const points = nodes.map((s, i) => {
+        if (gallery) {
+            const progress = i / (nodes.length - 1)
+            return {
+                s,
+                x: 17 + 66 * progress,
+                y: nodes.length === 4 ? [74, 34, 64, 23][i] : [73, 47, 24][i],
+            }
+        }
         const x = nodes.length === 1 ? 50 : i === 0 ? 24 : 74
         const y =
             nodes.length === 1
@@ -48,13 +57,23 @@ export function RouteMap({ camera, tour, navigate }: RouteProps): JSX.Element {
             <svg viewBox="0 0 320 230" preserveAspectRatio="none" aria-hidden="true">
                 <path class="ocean" d="M278 -10 Q324 28 262 70T241 143 Q253 181 176 240H330V-10Z" />
                 <g class="iso">{contours}</g>
-                {points.slice(1).map((p) => (
-                    <path
-                        key={p.s.id}
-                        class="trail"
-                        d={`M${points[0].x * 3.2} ${points[0].y * 2.3} C130 ${points[0].y * 2.3} 170 ${p.y * 2.3} ${p.x * 3.2} ${p.y * 2.3}`}
-                    />
-                ))}
+                {points
+                    .slice(1)
+                    .map((p, i) =>
+                        gallery ? (
+                            <path
+                                key={p.s.id}
+                                class="trail"
+                                d={`M${points[i].x * 3.2} ${points[i].y * 2.3} L${p.x * 3.2} ${p.y * 2.3}`}
+                            />
+                        ) : (
+                            <path
+                                key={p.s.id}
+                                class="trail"
+                                d={`M${points[0].x * 3.2} ${points[0].y * 2.3} C130 ${points[0].y * 2.3} 170 ${p.y * 2.3} ${p.x * 3.2} ${p.y * 2.3}`}
+                            />
+                        ),
+                    )}
             </svg>
             {active && (
                 <div
@@ -85,8 +104,15 @@ export function RouteMap({ camera, tour, navigate }: RouteProps): JSX.Element {
     )
 }
 export function Stops({ camera, tour, navigate }: RouteProps): JSX.Element {
+    const rail = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        if (gallery)
+            rail.current
+                ?.querySelector('.current')
+                ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }, [camera.scene?.id])
     return (
-        <div class="cuts">
+        <div class="cuts" ref={rail}>
             {tour.scenes.map((scene, i) => (
                 <button
                     key={scene.id}

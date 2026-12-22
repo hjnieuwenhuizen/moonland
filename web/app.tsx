@@ -7,6 +7,8 @@ import {
     review,
     library,
     tourPath,
+    gallery,
+    highlight,
     browserOnly,
     cloud,
     studioURL,
@@ -53,6 +55,10 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                         <button onClick={() => open('tours')}>
                             Tours <Icon name="right" />
                         </button>
+                    ) : gallery ? (
+                        <a class="studio-link" href={gallery}>
+                            All tours <Icon name="right" />
+                        </a>
                     ) : browserOnly || cloud ? (
                         <a class="studio-link" href={studioURL}>
                             Open studio <Icon name="right" />
@@ -93,6 +99,10 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                             {browserOnly ? 'This browser · ' : cloud ? 'Cloud · ' : ''}
                             {saving ? 'Saving…' : live === revision ? 'Published' : 'Draft'} · {revision}
                         </span>
+                    ) : gallery ? (
+                        <a href={studioURL}>Open studio ↗</a>
+                    ) : browserOnly && id === 'sundowner' ? (
+                        <a href="/meridian/explore">More tours ↗</a>
                     ) : (
                         !review &&
                         tour.exit && (
@@ -120,6 +130,15 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                             <i class="live" />
                             {editing ? 'Draft' : studio ? 'Preview' : '360° Tour'}
                         </small>
+                        {highlight && highlight.asset === scene?.asset && camera.pose.pitch < 60 && (
+                            <button
+                                class="edit"
+                                disabled={busy}
+                                onClick={() => camera.face(highlight.pose)}
+                            >
+                                <Icon name="up" /> {highlight.label}
+                            </button>
+                        )}
                         {studio && owner === 'local' && (
                             <button
                                 class="edit"

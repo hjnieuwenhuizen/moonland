@@ -1,7 +1,12 @@
+import { exhibits, galleryURL, imageURL } from './showcase.ts'
+import { explore } from './explore.tsx'
 import * as device from './device.ts'
 import type { cloudStore } from './cloud-store.ts'
 
 const [, section, mode, key] = location.pathname.split('/')
+const exhibit = mode === 'demo' ? exhibits.find((item) => item.edition.id === key) : undefined
+export const gallery = exhibit ? galleryURL + '#' + exhibit.edition.id : null
+export const highlight = exhibit?.highlight
 export const cloud = section === 'meridian' && (mode === 'studio' || mode === 't')
 export const studio = cloud ? mode === 'studio' : device.studio
 export const browserOnly = !cloud
@@ -17,6 +22,14 @@ export let library: typeof device.library = device.library
 let account: ReturnType<typeof cloudStore> | null = null
 
 export async function prepare(root: Element): Promise<boolean> {
+    if (mode === 'explore' || (mode === 'demo' && !exhibit)) {
+        explore(root, studioURL)
+        return false
+    }
+    if (exhibit) {
+        library = { ...device.library, read: async () => exhibit.edition }
+        return true
+    }
     if (!cloud) return true
     if (studio && location.hostname !== 'moonland-prod.firebaseapp.com') {
         location.replace(studioURL + (id ? '/' + encodeURIComponent(id) : '') + location.hash)
@@ -32,9 +45,14 @@ export async function prepare(root: Element): Promise<boolean> {
     return true
 }
 export const thumbnail = (asset: string): string =>
-    account ? account.thumbnail(asset) : device.thumbnail(asset)
-export const media: typeof device.media = (asset, size, signal) =>
-    account ? account.media(asset, size, signal) : device.media(asset, size, signal)
+    exhibit ? imageURL(asset, 'thumb') : account ? account.thumbnail(asset) : device.thumbnail(asset)
+export const media: typeof device.media = async (asset, size, signal) => {
+    if (!exhibit) return (account ?? device).media(asset, size, signal)
+    const response = await fetch(imageURL(asset, size), { signal })
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('image/webp'))
+        throw Error('Panorama unavailable.')
+    return response.blob()
+}
 export const logout = async (): Promise<void> => {
     await (await import('./account.tsx')).logout()
 }

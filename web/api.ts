@@ -15,6 +15,9 @@ async function request<T>(url: string, payload?: object): Promise<T> {
     return response.json() as Promise<T>
 }
 export { tourPath }
+export const gallery: string | null = null
+export const highlight:
+    { asset: string; label: string; pose: import('../domain/tour.ts').Pose } | undefined = undefined
 export const browserOnly = false
 export const studio = location.port === '4190'
 export const review =

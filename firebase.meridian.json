@@ -2,7 +2,12 @@
     "hosting": {
         "public": "dist",
         "ignore": ["**/.*", "**/node_modules/**"],
+        "redirects": [
+            { "source": "/", "destination": "/meridian/explore", "type": 302 }
+        ],
         "rewrites": [
+            { "source": "/meridian/explore{,/}", "destination": "/meridian/index.html" },
+            { "source": "/meridian/demo/**", "destination": "/meridian/index.html" },
             { "source": "/meridian", "destination": "/meridian/index.html" },
             { "source": "/meridian/studio{,/**}", "destination": "/meridian/index.html" },
             { "source": "/meridian/t/**", "destination": "/meridian/index.html" },

@@ -1,8 +1,9 @@
 import { build } from 'esbuild'
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Library } from '../server/store.ts'
+import { exhibits, imageURL } from './showcase.ts'
 import { seed } from '../server/sample.ts'
 
 const output = 'dist/meridian'
@@ -16,6 +17,14 @@ try {
     await mkdir(output)
     await mkdir(output + '/photos')
     await mkdir(output + '/fonts')
+    await mkdir(output + '/gallery')
+    for (const { edition, cover } of exhibits) {
+        const assets = [imageURL(cover, 'cover')]
+        for (const { asset } of edition.tour.scenes) {
+            for (const size of ['thumb', 'small', 'large'] as const) assets.push(imageURL(asset, size))
+        }
+        for (const url of assets) await copyFile('hosting/gallery/' + basename(url), 'dist' + url)
+    }
     for (const name of ['index.html', 'maintenance.css', 'orbit.svg', 'moon.svg', 'service-worker.js']) {
         await copyFile('maintenance/' + name, 'dist/' + name)
     }
@@ -58,7 +67,10 @@ try {
                     }))
                     context.onLoad({ filter: /\/web\/style\.css$/ }, async (args) => {
                         const { readFile } = await import('node:fs/promises')
-                        const css = await readFile(args.path, 'utf8')
+                        const css =
+                            (await readFile(args.path, 'utf8')) +
+                            '\n' +
+                            (await readFile('hosting/explore.css', 'utf8'))
                         return { contents: css.replaceAll('/fonts/', '/meridian/fonts/'), loader: 'css' }
                     })
                 },
