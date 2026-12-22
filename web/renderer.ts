@@ -1,11 +1,12 @@
 import { wrap, type Pose, type Scene } from '../domain/tour.ts'
 import { eyePosition, planWalk, previousWalk, thresholdProgress, type Walk } from './walk.ts'
+import { Registration } from './registration.ts'
 import { Parallax } from './parallax.ts'
 import { walkingShader } from './walking-shader.ts'
 
 export const rad = Math.PI / 180
 export const clamp = (x: number, min: number, max: number): number => Math.max(min, Math.min(x, max))
-export type Motion = 'walk' | 'planes' | 'previous' | 'glide' | 'ground' | 'instant'
+export type Motion = 'walk' | 'depth' | 'planes' | 'previous' | 'glide' | 'ground' | 'instant'
 type LoadMedia = (asset: string, size: 'small' | 'large', signal: AbortSignal) => Promise<Blob>
 type Texture = { asset: string; texture: WebGLTexture }
 type Load = { asset: string; controller: AbortController; promise: Promise<Texture> }
@@ -55,6 +56,7 @@ void main(){
 export class Panorama {
     private gl: WebGL2RenderingContext
     private program: WebGLProgram
+    private registration: Registration
     private parallax: Parallax
     private uniforms: Record<string, WebGLUniformLocation> = {}
     private source?: Texture
@@ -111,6 +113,7 @@ export class Panorama {
         gl.uniform1i(this.uniforms.beforeImage, 0)
         gl.uniform1i(this.uniforms.afterImage, 1)
         this.parallax = new Parallax(gl, program)
+        this.registration = new Registration(gl, program)
     }
     private async upload(asset: string, signal: AbortSignal): Promise<Texture> {
         const gl = this.gl
@@ -198,7 +201,8 @@ export class Panorama {
         const current = this.scene
         const linked = bearing !== undefined && current !== undefined
         const aligned = linked && current.heading !== null && next.heading !== null
-        const automatic = motion === 'walk' || motion === 'planes'
+        const depth = motion === 'walk' || motion === 'depth'
+        const automatic = depth || motion === 'planes'
         const planner = automatic ? planWalk : motion === 'previous' ? previousWalk : undefined
         const path = linked ? planner?.(current, next, bearing) : undefined
         const arrival = aligned
@@ -219,10 +223,14 @@ export class Panorama {
                 measured && current.depth && next.depth
                     ? ([current.depth, next.depth] as const)
                     : undefined
-            if (motion === 'walk' && grids) this.parallax.load(...grids)
-            this.parallax.use(motion === 'walk' && !!grids)
+            if (depth && grids) this.parallax.load(...grids)
+            this.parallax.use(depth && !!grids)
             gl.uniform1f(u.reveal, fitted ? 0.44 : 0.65)
             this.setGeometry(path)
+            if (grids && motion === 'walk' && this.source) {
+                this.bindImages(this.source, texture, current, offset)
+                this.registration.apply(path, offset)
+            } else this.registration.apply()
             await this.animate(path?.duration ?? (aligned ? 680 : 390), (t) => {
                 if (path && fitted) t = thresholdProgress(path, t)
                 if (path) gl.uniform3f(u.position, ...eyePosition(path, t, !!grids))
@@ -274,6 +282,14 @@ export class Panorama {
             gl.uniform4f(u.opening, opening.distance, opening.halfWidth, opening.height, opening.radius)
         else gl.uniform4f(u.opening, 0, 0, 0, 0)
     }
+    private bindImages(source: Texture, neighbor: Texture, scene: Scene, offset: number): void {
+        const { gl, uniforms: u } = this
+        gl.activeTexture(gl.TEXTURE0)
+        gl.bindTexture(gl.TEXTURE_2D, source.texture)
+        gl.activeTexture(gl.TEXTURE1)
+        gl.bindTexture(gl.TEXTURE_2D, neighbor.texture)
+        gl.uniform2f(u.heading, (scene.heading ?? 0) * rad, offset * rad)
+    }
     draw(t = 0, arrivalPitch = this.camera.pitch, offset = 0): void {
         const { canvas, gl, uniforms: u, scene, camera } = this
         const w = canvas.clientWidth,
@@ -286,13 +302,9 @@ export class Panorama {
             canvas.height = Math.round(h * dpr)
             gl.viewport(0, 0, canvas.width, canvas.height)
         }
-        gl.activeTexture(gl.TEXTURE0)
-        gl.bindTexture(gl.TEXTURE_2D, this.source.texture)
-        gl.activeTexture(gl.TEXTURE1)
-        gl.bindTexture(gl.TEXTURE_2D, t && this.neighbor ? this.neighbor.texture : this.source.texture)
+        this.bindImages(this.source, t && this.neighbor ? this.neighbor : this.source, scene, offset)
         gl.uniform2f(u.lens, w / (2 * this.focal), h / (2 * this.focal))
         gl.uniform2f(u.eye, camera.yaw * rad, (camera.pitch + (arrivalPitch - camera.pitch) * t) * rad)
-        gl.uniform2f(u.heading, (scene.heading ?? 0) * rad, offset * rad)
         gl.uniform1f(u.travel, t)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
     }

@@ -7,6 +7,8 @@ const address = '127.0.0.1:4194'
 const files = new Map([
     ['/', 'depth-lab/index.html'],
     ['/style.css', 'depth-lab/style.css'],
+    ['/web/features.ts', 'web/features.ts'],
+    ['/web/registration.ts', 'web/registration.ts'],
     ['/web/parallax.ts', 'web/parallax.ts'],
     ['/web/walk.ts', 'web/walk.ts'],
     ['/web/walking-shader.ts', 'web/walking-shader.ts'],

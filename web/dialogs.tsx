@@ -105,7 +105,7 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
         case 'motion': {
             const modes: Motion[] = ['walk']
             const parallax = tour.scenes.some((scene) => scene.depth)
-            if (parallax) modes.push('planes')
+            if (parallax) modes.push('depth', 'planes')
             if (demo) modes.push('previous')
             modes.push('glide')
             if (
@@ -132,7 +132,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             <Icon name={mode === camera.motion ? 'check' : 'motion'} />
                             {
                                 {
-                                    walk: parallax ? 'Walk through · Parallax' : 'Walk through',
+                                    walk: parallax ? 'Walk through · Auto' : 'Walk through',
+                                    depth: 'Parallax only',
                                     planes: 'Walk without parallax',
                                     previous: 'Previous walk',
                                     glide: 'Directional glide',
@@ -144,8 +145,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                     ))}
                     {demo ? (
                         <p>
-                            Look slightly to the side as you walk. Switch off parallax to compare the
-                            same path. Previous walk uses the original movement.
+                            Auto aligns shared details where there’s a reliable match. Choose Parallax
+                            only to compare the same step without matching.
                         </p>
                     ) : (
                         <p>

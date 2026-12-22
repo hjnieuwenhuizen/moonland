@@ -24,9 +24,9 @@ MoonLand started in April 2018 with a simple interaction. Point at a door in a 3
 
 All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/meridian/), use the same DA360 Small model as Studio. The [release packager](hosting/demo-depth.ts) fits all 16 directional links from the public images. Each scene carries a compact depth grid. The viewer runs the walk on the GPU and never loads the AI model.
 
-1. Open a tour and choose **Movement → Walk through · Parallax**. This is the default unless your device requests reduced motion.
-2. Walk to the next view and return. Choose **Movement → Walk without parallax** and repeat the route.
-3. Watch the columns move against the window at Sharivka or the grass slide past the tower at Ballycorus. Both modes use the same timing, stride and field of view.
+1. Open a tour and choose **Movement → Walk through · Auto**. This is the default unless your device requests reduced motion.
+2. Walk to the next view and return. Choose **Movement → Parallax only** and repeat the route.
+3. Watch the window bars through the first doorway at [Sharivka](https://moonland-prod.web.app/meridian/demo/sharivka) or the tower against the sky at [Ballycorus](https://moonland-prod.web.app/meridian/demo/ballycorus). Both modes use the same timing, stride and field of view.
 
 ## The movement study
 
@@ -35,7 +35,7 @@ All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/mer
 | 01 &nbsp; Sun Deck | 02 &nbsp; Overlook |
 | --- | --- |
 | ![Sun Deck panorama detail](prototype/assets/deck-thumb.jpg) | ![Overlook panorama detail](prototype/assets/overlook-thumb.jpg) |
-| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through · Parallax**, **Directional glide** and **Terrace depth study** under **Movement**. |
+| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through · Auto**, **Directional glide** and **Terrace depth study** under **Movement**. |
 
 Drag or use the arrow keys to look around. Pinch or scroll to zoom. The heading strip lets you scrub through a full turn. The small map shows links between scenes, with a wedge for your field of view.
 
@@ -81,13 +81,20 @@ These ports are unauthenticated. Keep them private. Desktop data and the hosted 
 
 | Movement | What you see |
 | --- | --- |
-| **Walk through** · default | The camera shifts its weight as it moves forward. Nearby objects slide past distant surfaces using the depth of each panorama. Aligned views keep yaw, pitch and zoom. |
+| **Walk through · Auto** · default | Nearby objects slide past distant surfaces. The viewer lines up shared features during the blend. Aligned views keep yaw, pitch and zoom. |
+| **Parallax only** | Keep depth and the camera path. Disable feature matching and adaptive blending. |
 | **Walk without parallax** | Follow the same fitted path using only the floor, walls, ceiling and openings. Available on tours with depth grids. |
 | **Directional glide** | The original 680 ms directional blend. Compare it on the same doorway. |
 | **Terrace depth study** | A separate experiment fitted to Sundowner’s two viewpoints. |
 | **Reduced motion** | An immediate change once the next image is ready. Selected automatically when your system requests reduced motion. |
 
 The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) starts with the fitted surfaces, then uses the measured range in each photograph to reproject the view from the moving eye. It limits corrections around doorframes, grazing angles and long steps. In **Previous walk**, [hand-fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
+
+### Where the two views meet
+
+Before the first step on a fitted link, the [viewer](web/registration.ts) renders both sides of the overlap at 128 × 96 in each direction. The [matcher](web/features.ts) compares edge direction at different positions and scales, then checks brightness patterns across the overlap. It keeps only the small corrections in memory. No additional model, upload or saved tour data is required.
+
+A reliable match shifts the distant image into place and fades away before arrival. Weak matches keep the original projection. Where colors disagree strongly, Auto shortens the blend to reduce double images. A first step may take a little longer on devices with slow GPU readback.
 
 ### Automatic depth &nbsp; / &nbsp; Inside the editor
 

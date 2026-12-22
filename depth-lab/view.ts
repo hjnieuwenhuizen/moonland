@@ -1,4 +1,5 @@
 import { type Pose, type Scene } from '../domain/tour.ts'
+import { Registration } from '../web/registration.ts'
 import { Parallax } from '../web/parallax.ts'
 import { walkingShader } from '../web/walking-shader.ts'
 import { eyePosition, thresholdProgress, type Walk } from '../web/walk.ts'
@@ -56,6 +57,7 @@ interface Frame {
 
 export class Comparison {
     private gl: WebGL2RenderingContext
+    private registration: Registration
     private parallax: Parallax
     private uniforms: Record<string, WebGLUniformLocation> = {}
     private textures = new Map<string, WebGLTexture>()
@@ -89,6 +91,7 @@ export class Comparison {
         gl.uniform1i(this.uniforms.beforeImage, 0)
         gl.uniform1i(this.uniforms.afterImage, 1)
         this.parallax = new Parallax(gl, program)
+        this.registration = new Registration(gl, program)
     }
 
     async load(from: Scene, to: Scene, signal: AbortSignal): Promise<void> {
@@ -190,10 +193,9 @@ export class Comparison {
             this.parallax.use(Boolean(fitted && from.depth && to.depth))
             const travel = fitted ? thresholdProgress(path, t) : t
             gl.uniform1f(u.reveal, fitted ? 0.44 : 0.65)
-            gl.uniform1f(u.travel, travel)
+
             gl.uniform1f(u.course, (path?.bearing ?? frame.bearing) * rad)
             if (path) {
-                gl.uniform3f(u.position, ...eyePosition(path, travel, fitted))
                 gl.uniform3f(u.room, path.length, path.halfWidth, path.ceiling)
                 gl.uniform4f(u.captures, path.startHeight, path.endHeight, path.behind, path.ahead)
                 const door = path.opening
@@ -206,6 +208,9 @@ export class Comparison {
                 )
                 gl.uniform1f(u.exposureStops, door?.exposureStops ?? 0)
             } else gl.uniform3f(u.room, 0, 0, 0)
+            this.registration.apply(fitted && !maps && from.depth && to.depth ? path : undefined)
+            gl.uniform1f(u.travel, travel)
+            if (path) gl.uniform3f(u.position, ...eyePosition(path, travel, fitted))
             gl.drawArrays(gl.TRIANGLES, 0, 3)
         }
     }
