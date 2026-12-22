@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { sceneName, type Tour, type Pose, type Pin } from '../domain/tour.ts'
 import { number } from './map.tsx'
 import { Icon } from './icons.tsx'
-import { owner, review, tourPath } from './api.ts'
+import { gallery, owner, review, tourPath } from './api.ts'
 import { rad } from './renderer.ts'
 import type { Camera } from './camera.ts'
 
@@ -239,7 +239,7 @@ export function Stage(props: StageProps): JSX.Element {
             {ready && first && !markers.some(Boolean) && !placing && (
                 <button class="turn glass" onClick={focus}>
                     <Icon name="reset" />
-                    Face {sceneName(tour, first)}
+                    Face {sceneName(tour, gallery ? { ...first, label: '' } : first)}
                 </button>
             )}
             {placing && <div class="notice">Tap the panorama to place the hotspot</div>}

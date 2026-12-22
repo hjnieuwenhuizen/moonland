@@ -77,9 +77,10 @@
     font-size: clamp(11px, 0.9vw, 15px);
 }
 .location h1 {
-    font-size: min(14.8vw, 25vh);
+    font:
+        400 min(14.8vw, 25vh)/1.14 Anton,
+        sans-serif;
     color: #fffaf1;
-    line-height: 1.14;
     margin: 1vh 0 3vh -0.02em;
     white-space: nowrap;
 }
