@@ -27,7 +27,7 @@ MoonLand started in April 2018 with a simple interaction. Point at a door in a 3
 | 01 &nbsp; Sun Deck | 02 &nbsp; Overlook |
 | --- | --- |
 | ![Sun Deck panorama detail](prototype/assets/deck-thumb.jpg) | ![Overlook panorama detail](prototype/assets/overlook-thumb.jpg) |
-| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Directional glide** and **Terrace depth study** under **Movement**. |
+| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through**, **Directional glide** and **Terrace depth study** under **Movement**. |
 
 Drag or use the arrow keys to look around. Pinch or scroll to zoom. The heading strip lets you scrub through a full turn. The small map shows links between scenes, with a wedge for your field of view.
 
@@ -70,9 +70,18 @@ These ports are unauthenticated. Keep them private. Desktop data and the hosted 
 
 ## What moves between photographs
 
-The [WebGL renderer](web/renderer.ts) holds the current panorama while it loads and decodes one neighbor. On a calibrated link, the camera keeps yaw, pitch and zoom. The shader reprojects both panoramas along the hotspot bearing over 680 ms. The destination appears first along that axis. A failed load leaves the current view available.
+**Try [Sharivka](https://moonland-prod.web.app/meridian/demo/sharivka).** Look slightly to the left of the doorway and click **Sun gallery**. Watch the far window grow inside the frame as the columns pass on either side. Turn around for the return trip.
 
-The terrace experiment adds approximate floor and wall distances fitted to those two photographs. Two panoramas cannot recover obscured surfaces. Nearby edges can double or stretch, particularly across large gaps. For unaligned scenes, the shorter transition lands on the saved camera pose. Reduced motion skips the animated step. Touch devices use textures up to 2K wide, desktop up to 4K. Stereo originals retain both eyes and the browser displays the left eye.
+| Movement | What you see |
+| --- | --- |
+| **Walk through** · default | A short camera move through a shared approximation of the floor, walls and ceiling. Nearby surfaces move faster. Aligned views keep your yaw, pitch and zoom. |
+| **Directional glide** | The original 680 ms directional blend. Compare it on the same doorway. |
+| **Terrace depth study** | A separate experiment fitted to Sundowner’s two viewpoints. |
+| **Reduced motion** | An immediate change once the next image is ready. Selected automatically when your system requests reduced motion. |
+
+The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) projects both photographs onto the same surfaces as the eye moves. [Fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
+
+Other aligned links use a standard 860 ms step along the hotspot bearing. Unaligned links use the saved arrival view and a shorter blend. Two photos cannot recover hidden surfaces. Nearby edges can stretch or double, especially across large gaps. Touch devices use up to 2K textures and desktop up to 4K. Stereo originals retain both eyes and the browser displays the left eye.
 
 ## Source map
 

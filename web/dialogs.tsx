@@ -94,7 +94,7 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
             return content(
                 'Movement',
                 <>
-                    {(['glide', 'ground', 'instant'] as const).map((mode) => (
+                    {(['walk', 'glide', 'ground', 'instant'] as const).map((mode) => (
                         <button
                             class="option"
                             key={mode}
@@ -115,6 +115,7 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             <Icon name={mode === camera.motion ? 'check' : 'motion'} />
                             {
                                 {
+                                    walk: 'Walk through',
                                     glide: 'Directional glide',
                                     ground: 'Terrace depth study',
                                     instant: 'Reduced motion',
@@ -123,8 +124,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                         </button>
                     ))}
                     <p>
-                        Drag to look around. Use the heading strip or arrow keys for fine control. The
-                        depth study uses geometry fitted to the sample terrace.
+                        Walk through keeps your gaze steady as you move between aligned views. Unaligned
+                        links use the saved arrival view. Choose Reduced motion to skip the animation.
                     </p>
                 </>,
             )

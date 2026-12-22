@@ -11,7 +11,7 @@ export function useCamera(tour: Tour) {
     const [status, setStatus] = useState<'loading' | 'walking' | 'ready' | 'error'>('loading')
     const [error, setError] = useState('')
     const [motion, setMotion] = useState<Motion>(
-        matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'glide',
+        matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'walk',
     )
     const [, redraw] = useState(0)
     const scene = tour.scenes.find((s) => s.id === sceneId)

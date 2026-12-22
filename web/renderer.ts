@@ -1,8 +1,10 @@
 import { wrap, type Pose, type Scene } from '../domain/tour.ts'
+import { eyePosition, planWalk, type Walk } from './walk.ts'
+import { walkingShader } from './walking-shader.ts'
 
 export const rad = Math.PI / 180
 export const clamp = (x: number, min: number, max: number): number => Math.max(min, Math.min(x, max))
-export type Motion = 'glide' | 'ground' | 'instant'
+export type Motion = 'walk' | 'glide' | 'ground' | 'instant'
 type LoadMedia = (asset: string, size: 'small' | 'large', signal: AbortSignal) => Promise<Blob>
 type Texture = { asset: string; texture: WebGLTexture }
 type Load = { asset: string; controller: AbortController; promise: Promise<Texture> }
@@ -24,12 +26,14 @@ vec3 samplePano(sampler2D tex, vec3 v, float offset){
     vec2 uv=vec2((atan(d.x,d.z)+offset)/6.2831853, -asin(clamp(d.y,-1.,1.))/3.14159265)+.5;
     return texture(tex,uv).rgb;
 }
+${walkingShader}
 void main(){
     vec2 p=screen*lens;
     vec3 ray=normalize(vec3(p.x,p.y*cos(eye.y)+sin(eye.y),cos(eye.y)-p.y*sin(eye.y)));
     ray.xz=mat2(cos(eye.x),-sin(eye.x),sin(eye.x),cos(eye.x))*ray.xz;
     if(travel==0.){ color=vec4(samplePano(beforeImage,ray,heading.x),1.);return; }
     vec3 axis=vec3(sin(course),0.,cos(course));
+    if(room.x>0.){ color=vec4(walk(ray,axis),1.);return; }
     float forward=dot(ray,axis);
     float advance=1.38+.74*forward;
     float retreat=.60-.10*forward;
@@ -96,6 +100,11 @@ export class Panorama {
             'heading',
             'travel',
             'ground',
+            'position',
+            'room',
+            'captures',
+            'exposureStops',
+            'opening',
             'course',
             'beforeImage',
             'afterImage',
@@ -188,16 +197,22 @@ export class Panorama {
         if (this.closed) return
         onReady()
         const current = this.scene
-        const walk = bearing !== undefined && current
-        const aligned = walk && current.heading !== null && next.heading !== null
+        const linked = bearing !== undefined && current !== undefined
+        const aligned = linked && current.heading !== null && next.heading !== null
         const arrival = aligned ? this.camera : { ...next.start }
-        if (walk && this.source !== texture && motion !== 'instant') {
+        if (linked && this.source !== texture && motion !== 'instant') {
             // Uncalibrated pairs land on the author's chosen frame.
             const offset = (next.heading ?? 0) + arrival.yaw - this.camera.yaw
             const proxy = motion === 'ground' && aligned ? (current.id === 'deck' ? 1 : 2) : 0
-            await this.animate(aligned ? 680 : 390, (t) =>
-                this.draw(t, bearing, offset, proxy, arrival.pitch),
-            )
+            const path = motion === 'walk' ? planWalk(current, next, bearing) : undefined
+            const { gl, uniforms: u } = this
+            gl.uniform1f(u.course, (path?.bearing ?? bearing) * rad)
+            gl.uniform1f(u.ground, proxy)
+            this.setGeometry(path)
+            await this.animate(path?.duration ?? (aligned ? 680 : 390), (t) => {
+                if (path) gl.uniform3f(u.position, ...eyePosition(path, t))
+                this.draw(t, arrival.pitch, offset)
+            })
         }
         if (this.closed) return
         if (this.source !== texture) {
@@ -206,7 +221,7 @@ export class Panorama {
         }
         this.scene = next
         this.camera = arrival
-        if (!walk) this.zoom = 1
+        if (!linked) this.zoom = 1
         this.draw()
     }
     async face(pose: Pose, instant: boolean): Promise<void> {
@@ -229,7 +244,21 @@ export class Panorama {
         if (this.source) this.gl.deleteTexture(this.source.texture)
         this.gl.deleteProgram(this.program)
     }
-    draw(t = 0, course = 0, offset = 0, proxy = 0, arrivalPitch = 0): void {
+    private setGeometry(path?: Walk): void {
+        const { gl, uniforms: u } = this
+        if (!path) {
+            gl.uniform3f(u.room, 0, 0, 0)
+            return
+        }
+        const { length, halfWidth, ceiling, startHeight, endHeight, behind, ahead, opening } = path
+        gl.uniform3f(u.room, length, halfWidth, ceiling)
+        gl.uniform4f(u.captures, startHeight, endHeight, behind, ahead)
+        gl.uniform1f(u.exposureStops, opening?.exposureStops ?? 0)
+        if (opening)
+            gl.uniform4f(u.opening, opening.distance, opening.halfWidth, opening.height, opening.radius)
+        else gl.uniform4f(u.opening, 0, 0, 0, 0)
+    }
+    draw(t = 0, arrivalPitch = this.camera.pitch, offset = 0): void {
         const { canvas, gl, uniforms: u, scene, camera } = this
         const w = canvas.clientWidth,
             h = canvas.clientHeight
@@ -249,8 +278,6 @@ export class Panorama {
         gl.uniform2f(u.eye, camera.yaw * rad, (camera.pitch + (arrivalPitch - camera.pitch) * t) * rad)
         gl.uniform2f(u.heading, (scene.heading ?? 0) * rad, offset * rad)
         gl.uniform1f(u.travel, t)
-        gl.uniform1f(u.course, course * rad)
-        gl.uniform1f(u.ground, proxy)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
     project(pin: Pose): number[] {
