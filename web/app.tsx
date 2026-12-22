@@ -44,6 +44,7 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
         updatePin,
         navigate,
     } = workspace
+    const hint = highlight
     const busy = saving || status === 'walking' || status === 'loading'
     const titleSize = Math.min(22.5, 191 / Math.max(tour.title.length, 1))
     return (
@@ -130,13 +131,13 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                             <i class="live" />
                             {editing ? 'Draft' : studio ? 'Preview' : '360° Tour'}
                         </small>
-                        {highlight && highlight.asset === scene?.asset && camera.pose.pitch < 60 && (
+                        {hint && hint.asset === scene?.asset && camera.pose.pitch < 60 && (
                             <button
                                 class="edit"
                                 disabled={busy}
-                                onClick={() => camera.face(highlight.pose)}
+                                onClick={() => camera.face(hint.pose)}
                             >
-                                <Icon name="up" /> {highlight.label}
+                                <Icon name="up" /> {hint.label}
                             </button>
                         )}
                         {studio && owner === 'local' && (
