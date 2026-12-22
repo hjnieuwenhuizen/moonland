@@ -4,6 +4,49 @@ uniform vec3 position, room;
 uniform vec4 captures, opening;
 uniform float exposureStops, reveal;
 
+uniform bool parallax;
+uniform sampler2D beforeDepth, afterDepth;
+
+vec2 panoUV(vec3 ray, float offset){
+    vec3 d=normalize(ray);
+    return vec2((atan(d.x,d.z)+offset)/6.2831853,-asin(clamp(d.y,-1.,1.))/3.14159265)+.5;
+}
+
+vec3 samplePano(sampler2D tex, vec3 ray, float offset){
+    return texture(tex,panoUV(ray,offset)).rgb;
+}
+
+// Intersect the translated eye ray with a sphere at the measured range.
+// Its perpendicular component is invariant along the ray. Only the
+// component parallel to the ray needs solving, in capture coordinates.
+vec3 reproject(sampler2D grid, vec3 ray, vec3 delta, float proxy, float offset, float height, float freedom){
+    vec3 seed=ray+delta*proxy;
+    if(!parallax || freedom<=0.) return seed;
+    float scale=max(length(seed),.0001);
+    vec3 base=seed/scale;
+    vec3 lateral=delta-ray*dot(ray,delta);
+    float baseline=length(delta)/height;
+    float lod=2.*smoothstep(.12,1.85,baseline);
+    float encoded=textureLod(grid,panoUV(base,offset),lod).r;
+    float invRange=2.*encoded*encoded/height;
+    vec3 tangent=lateral*invRange;
+    float cosine=sqrt(max(0.,1.-dot(tangent,tangent)));
+    vec3 projected=tangent+ray*cosine;
+
+    // A single photograph cannot reveal occluded surfaces. Soften large
+    // corrections and return to the fitted planes near grazing intersections.
+    float facing=smoothstep(.05,.55,min(dot(base,ray),cosine));
+    float visible=smoothstep(0.,.25,cosine-dot(ray,delta)*invRange);
+    vec3 correction=projected-base;
+    // The longer the baseline, the less reliable a single depth sample is.
+    // In particular, avoid bending windows seen through a distant opening.
+    float trust=1./(1.+.32*baseline*baseline);
+    // Keep interior ceiling lines level above the viewer.
+    trust*=1.-.8*smoothstep(.18,.55,ray.y)*(1.-smoothstep(5.,9.,room.z));
+    float weight=freedom*facing*visible*trust*inversesqrt(1.+225.*dot(correction,correction));
+    return (base+correction*weight)*scale;
+}
+
 vec3 sampleMoving(sampler2D tex, vec3 ray, vec3 axis, float offset, float blur){
     vec3 center=samplePano(tex, ray, offset);
     if(blur<.001) return center;
@@ -41,6 +84,7 @@ vec3 walk(vec3 worldRay, vec3 axis){
     float lead=.13*ray.z*mix(1.,1.38-1.28*peripheral,outdoors);
     float blend=smoothstep(.5-overlap,.5+overlap,travel+lead);
     float adaptation=1.;
+    float freeBefore=1., freeAfter=1.;
 
     if(opening.x>0.){
         // Only rays passing through the opening can see the other photograph.
@@ -51,27 +95,34 @@ vec3 walk(vec3 worldRay, vec3 axis){
         float gap=opening.x-z;
         float side=gap>0.?1.:-1.;
         float plane=max(0.,ray.z*side)/max(abs(gap),.0001);
-        float through=plane>0.?aperture(position.xy+ray.xy/plane):0.;
+        vec2 hit=position.xy+ray.xy/max(plane,.0001);
+        float through=plane>0.?aperture(hit):0.;
+        float clearance=smoothstep(1.5,3.,abs(hit.x)/opening.y);
+        float unlocked=mix(1.,clearance,smoothstep(.7,1.,plane/depth));
         if(gap>0.){
+            freeBefore=unlocked;
             before=max(depth,plane);
             blend=through*smoothstep(0.,reveal,z/opening.x);
         }else{
+            freeAfter=unlocked;
             after=max(depth,plane);
             blend=1.-through*smoothstep(0.,reveal,(distance-z)/(distance-opening.x));
         }
     }
 
     vec3 stepOffset=right*position.x+vec3(0.,position.y,0.);
-    vec3 a=worldRay+(stepOffset+axis*z-vec3(0.,captures.x,0.))*before;
-    vec3 b=worldRay+(stepOffset+axis*(z-distance)-vec3(0.,captures.y,0.))*after;
     float shutter=.008*distance*4.*travel*(1.-travel);
     vec3 light=vec3(0.);
     if(blend<1.){
         float weight=(1.-blend)*(exposureStops<0.?adaptation:1.);
+        vec3 delta=stepOffset+axis*z-vec3(0.,captures.x,0.);
+        vec3 a=reproject(beforeDepth,worldRay,delta,before,heading.x,captures.x,freeBefore);
         light+=weight*sampleMoving(beforeImage,a,axis,heading.x,shutter*before);
     }
     if(blend>0.){
         float weight=blend*(exposureStops>0.?adaptation:1.);
+        vec3 delta=stepOffset+axis*(z-distance)-vec3(0.,captures.y,0.);
+        vec3 b=reproject(afterDepth,worldRay,delta,after,heading.y,captures.y,freeAfter);
         light+=weight*sampleMoving(afterImage,b,axis,heading.y,shutter*after);
     }
     return light;

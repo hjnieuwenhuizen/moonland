@@ -22,11 +22,11 @@ MoonLand started in April 2018 with a simple interaction. Point at a door in a 3
 
 ### Compare two walks
 
-All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/meridian/), use the same DA360 Small model as Studio. The [release packager](hosting/demo-depth.ts) fits all 16 directional links from the public images. Visitors download only the fitted parameters with the tour.
+All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/meridian/), use the same DA360 Small model as Studio. The [release packager](hosting/demo-depth.ts) fits all 16 directional links from the public images. Each scene carries a compact depth grid. The viewer runs the walk on the GPU and never loads the AI model.
 
-1. Open a tour and choose **Movement → Walk through · AI depth**. This is the default unless your device requests reduced motion.
-2. Walk to the next view and return. Choose **Movement → Previous walk** and repeat the route.
-3. Compare the roofline at Lythwood and the arch at Ballycorus. Look at the frame as it leaves your peripheral vision. The previous version uses hand-fitted openings.
+1. Open a tour and choose **Movement → Walk through · Parallax**. This is the default unless your device requests reduced motion.
+2. Walk to the next view and return. Choose **Movement → Walk without parallax** and repeat the route.
+3. Watch the columns move against the window at Sharivka or the grass slide past the tower at Ballycorus. Both modes use the same timing, stride and field of view.
 
 ## The movement study
 
@@ -35,7 +35,7 @@ All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/mer
 | 01 &nbsp; Sun Deck | 02 &nbsp; Overlook |
 | --- | --- |
 | ![Sun Deck panorama detail](prototype/assets/deck-thumb.jpg) | ![Overlook panorama detail](prototype/assets/overlook-thumb.jpg) |
-| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through · AI depth**, **Directional glide** and **Terrace depth study** under **Movement**. |
+| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through · Parallax**, **Directional glide** and **Terrace depth study** under **Movement**. |
 
 Drag or use the arrow keys to look around. Pinch or scroll to zoom. The heading strip lets you scrub through a full turn. The small map shows links between scenes, with a wedge for your field of view.
 
@@ -81,18 +81,19 @@ These ports are unauthenticated. Keep them private. Desktop data and the hosted 
 
 | Movement | What you see |
 | --- | --- |
-| **Walk through** · default | A short camera move through a shared approximation of the floor, walls and ceiling. Nearby surfaces move faster. Aligned views keep your yaw, pitch and zoom. |
+| **Walk through** · default | The camera shifts its weight as it moves forward. Nearby objects slide past distant surfaces using the depth of each panorama. Aligned views keep yaw, pitch and zoom. |
+| **Walk without parallax** | Follow the same fitted path using only the floor, walls, ceiling and openings. Available on tours with depth grids. |
 | **Directional glide** | The original 680 ms directional blend. Compare it on the same doorway. |
 | **Terrace depth study** | A separate experiment fitted to Sundowner’s two viewpoints. |
 | **Reduced motion** | An immediate change once the next image is ready. Selected automatically when your system requests reduced motion. |
 
-The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) projects both photographs onto the same surfaces as the eye moves. In **Previous walk**, [hand-fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
+The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) starts with the fitted surfaces, then uses the measured range in each photograph to reproject the view from the moving eye. It limits corrections around doorframes, grazing angles and long steps. In **Previous walk**, [hand-fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
 
 ### Automatic depth &nbsp; / &nbsp; Inside the editor
 
 | 01 &nbsp; Read the room | 02 &nbsp; Fit the step | 03 &nbsp; Share the walk |
 | --- | --- | --- |
-| [DA360 Small](https://huggingface.co/hljiang/DA360) reads a 504 × 252 copy of each panorama in a [browser worker](web/depth-worker.ts). | [Geometry fitting](web/geometry.ts) uses relative depth, floor height and hotspot directions. A skyline helps estimate the approach to a tower or low roof. | [Link parameters](web/depth.ts) travel with the revision. Viewers receive the fitted path. Depth maps stay in editor memory. |
+| [DA360 Small](https://huggingface.co/hljiang/DA360) reads a 504 × 252 copy of each panorama in a [browser worker](web/depth-worker.ts). | [Geometry fitting](web/geometry.ts) uses relative depth, floor height and hotspot directions. A skyline helps estimate the approach to a tower or low roof. | [Link parameters](web/depth.ts) travel with the revision. Each [96 × 48 grid](web/parallax.ts) adds 6 KiB per scene, shared by all its links. Full predictions stay in editor memory. |
 
 **Narrow passages** &nbsp; Place a hotspot inside the opening on each side. Meridian [checks the frame](web/openings.ts) against relative depth and brightness edges, traces the top of the opening, and eases the camera through the crossing. The hotspot editor shows **Doorway**, **Arch** or **Open walk**. Use **Save and refit walk** on an existing link to refresh both directions, then preview before republishing. Strong reflections, a blocked view or a missing return marker can prevent detection.
 
@@ -100,7 +101,7 @@ The [WebGL renderer](web/renderer.ts) keeps the current image visible while it l
 
 **Try it** &nbsp; Add two views. Set a hotspot in each pointing toward the other. Select **Preview** and walk both ways, then compare **Walk through** with **Directional glide** under **Movement**. For a closer look, open the [local comparison lab](depth-lab/README.md).
 
-**Fallback** &nbsp; Publishing retries missing paths. If the device cannot run the model or you select **Use standard movement**, aligned links use a standard step. Unaligned one-way links land on the saved arrival view. Two photos cannot recover hidden surfaces. Nearby edges can stretch or double, especially across large gaps. Touch devices use up to 2K textures and desktop up to 4K. Stereo originals retain both eyes and the browser displays the left eye.
+**Fallback** &nbsp; Older publications keep their existing paths. Use **Save and refit walk** in Studio and republish to add parallax. If the cloud manifest would exceed 500,000 bytes, authored edits and fitted paths take priority over grids. Publishing retries missing paths. If the device cannot run the model or you select **Use standard movement**, aligned links use a standard step. Unaligned one-way links land on the saved arrival view. Two photos cannot recover hidden surfaces. Nearby edges can stretch or double, especially across large gaps. Touch devices use up to 2K textures and desktop up to 4K. Stereo originals retain both eyes and the browser displays the left eye.
 
 ## Source map
 

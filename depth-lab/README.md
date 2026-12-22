@@ -7,9 +7,9 @@ Choose **Play walk**. Pause near the threshold and drag either image. Both sides
 | A · Previous walk | B · AI depth |
 | --- | --- |
 | Meridian’s previous camera path and walking shader | Same shader with a new path calculated from the two depth maps, original hotspot bearings and headings |
-| Hand-fitted geometry where available | Automatic floor normalization, room dimensions, opening detection and exposure estimate |
+| Hand-fitted geometry where available | Automatic floor normalization, opening detection and per-pixel parallax from compact depth grids |
 
-This experiment fits simple planes and openings to the predicted distances. It does not reconstruct hidden surfaces. The estimates assume level ground beneath the camera. Two depth maps alone cannot establish the true distance, yaw or exposure between captures. The unaligned guest room retains the saved arrival jump on both sides.
+For an isolated comparison on the same camera path, switch between **Walk through · Parallax** and **Walk without parallax** in the [live demos](https://moonland-prod.web.app/meridian/explore). The lab also varies the path and uses higher-resolution input maps. It does not reconstruct hidden surfaces. The estimates assume level ground beneath the camera. Two depth maps alone cannot establish the true distance, yaw or exposure between captures. The unaligned guest room retains the saved arrival jump on both sides.
 
 ## Start again
 

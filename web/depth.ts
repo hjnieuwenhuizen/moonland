@@ -1,4 +1,13 @@
-import { wrap, type Pin, type Scene, type Tour, type Walk } from '../domain/tour.ts'
+import {
+    depthCharacters,
+    depthHeight,
+    depthWidth,
+    wrap,
+    type Pin,
+    type Scene,
+    type Tour,
+    type Walk,
+} from '../domain/tour.ts'
 import { calibrate, fitPath } from './geometry.ts'
 import { luminance, refineOpening } from './openings.ts'
 import { reverse } from './walk.ts'
@@ -9,6 +18,27 @@ export interface Prediction {
 }
 
 type Predict = (asset: string) => Promise<Prediction>
+
+// Keep the grid in texture coordinates so heading edits need no resampling.
+// Each texel takes the median of nine rays, suppressing isolated depth spikes.
+export function encodeDepth(data: Float32Array): string {
+    const range = calibrate(data, 0)
+    const grid = new Uint8Array(depthWidth * depthHeight)
+    const samples = new Float32Array(9)
+    const degrees = 360 / depthWidth
+    for (let i = 0; i < grid.length; i++) {
+        const yaw = ((i % depthWidth) + 0.5) * degrees - 180
+        const pitch = 90 - (Math.floor(i / depthWidth) + 0.5) * degrees
+        for (let j = 0; j < samples.length; j++) {
+            const x = (j % 3) - 1
+            const y = Math.floor(j / 3) - 1
+            samples[j] = range(yaw + (x * degrees) / 3, pitch + (y * degrees) / 3)
+        }
+        // Preserve distant detail and cap the nearest range at half an eye height.
+        grid[i] = Math.round(255 * Math.sqrt(Math.min(1, 0.5 / samples.sort()[4])))
+    }
+    return btoa(String.fromCharCode(...grid))
+}
 
 function links(scene: Scene, id: string): Pin[] {
     return scene.pins.filter((p) => p.target.kind === 'scene' && p.target.id === id)
@@ -103,9 +133,12 @@ export async function fitChanges(
     const tour = structuredClone(next)
     const old = new Map(previous.scenes.map((s) => [s.id, s]))
     const scenes = new Map(tour.scenes.map((s) => [s.id, s]))
+    const grids = new Map<Scene, string>()
     const pending = new Map<Pin, [Scene, Scene]>()
     for (const from of tour.scenes) {
         const before = old.get(from.id)
+        if (from.depth && before?.asset === from.asset) grids.set(from, from.depth)
+        delete from.depth
         for (const pin of from.pins) {
             const to = pin.target.kind === 'scene' && scenes.get(pin.target.id)
             if (!to) {
@@ -152,7 +185,9 @@ export async function fitChanges(
             continue
         }
         try {
-            const path = fitLink(from, to, pin, back, await predict(from.asset), await predict(to.asset))
+            const source = await predict(from.asset)
+            const destination = await predict(to.asset)
+            const path = fitLink(from, to, pin, back, source, destination)
             const returning = pair ? reverse(path) : undefined
             // Walk parameters are ASCII numbers. Include the key and comma.
             const size = (walk: Walk) => JSON.stringify(walk).length + ',"walk":'.length
@@ -162,6 +197,8 @@ export async function fitChanges(
                 remaining = 0
                 continue
             }
+            if (!grids.has(from)) grids.set(from, encodeDepth(source.data))
+            if (!grids.has(to)) grids.set(to, encodeDepth(destination.data))
             remaining -= bytes
             pin.walk = path
             if (pair) back.walk = returning
@@ -170,6 +207,19 @@ export async function fitChanges(
             // A blocked runtime should cost at most one timeout per operation.
             available = false
             skipped += count
+        }
+    }
+    // Reserve authored fields and every fitted path first. Never spend the
+    // remaining budget on a single grid if its partner would be missing.
+    for (const from of tour.scenes) {
+        for (const pin of from.pins) {
+            const to = pin.target.kind === 'scene' && scenes.get(pin.target.id)
+            if (!pin.walk || !to || !grids.has(from) || !grids.has(to)) continue
+            const missing = [from, to].filter((scene) => !scene.depth)
+            const bytes = missing.length * (depthCharacters + ',"depth":""'.length)
+            if (bytes > remaining) continue
+            for (const scene of missing) scene.depth = grids.get(scene)
+            remaining -= bytes
         }
     }
     return { tour, fitted, skipped }

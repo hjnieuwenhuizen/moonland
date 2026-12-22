@@ -37,6 +37,10 @@ test('walks preserve capture positions and pass through the opening in either di
                 const t = step / 100
                 const [x, y, z] = eyePosition(forward, t)
                 const [rx, ry, rz] = eyePosition(back, 1 - t)
+                const [lateral] = eyePosition(forward, t, true)
+                close(lateral, -eyePosition(back, 1 - t, true)[0])
+                assert.ok(Math.abs(lateral) < 0.036)
+                if (step === 25) assert.ok(Math.abs(lateral) > Math.abs(x))
                 close(x, -rx)
                 close(y, ry)
                 close(z + rz, forward.length)

@@ -249,7 +249,10 @@ document.onvisibilitychange = () => {
 new ResizeObserver(draw).observe(canvas)
 try {
     viewer = new Comparison(canvas)
-    paths = await (await fetch('/paths')).json()
+    const { estimates, grids } = await (await fetch('/paths')).json()
+    paths = estimates
+    for (const { edition } of exhibits)
+        for (const scene of edition.tour.scenes) scene.depth = grids[scene.asset]
     const [id, n, direction] = location.hash.slice(1).split('/')
     const start = Math.max(
         0,

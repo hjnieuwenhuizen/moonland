@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { linkAllowed, type Tour } from '../domain/tour.ts'
+import { depthCharacters, linkAllowed, type Tour } from '../domain/tour.ts'
 
 export class Problem extends Error {
     status: number
@@ -63,6 +63,11 @@ const scene = z.object({
     asset: z.string().regex(/^[a-f0-9]{64}$/),
     layout,
     heading: yaw.nullable(),
+    depth: z
+        .string()
+        .length(depthCharacters)
+        .regex(/^[A-Za-z0-9+/]+$/)
+        .optional(),
     start: pose,
     pins: z.array(pin).max(256),
 })

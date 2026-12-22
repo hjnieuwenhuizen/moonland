@@ -13,6 +13,7 @@ export async function fitDemo(edition: Edition, predict: Predict): Promise<Editi
     if (!fitted || skipped)
         throw Error(`Incomplete depth for ${edition.id}: ${fitted} fitted, ${skipped} skipped`)
     for (const scene of tour.scenes) {
+        if (!scene.depth) throw Error('Missing parallax grid for ' + scene.id)
         for (const pin of scene.pins) {
             if (pin.target.kind !== 'scene') continue
             if (!pin.walk) throw Error('Missing walk for ' + pin.id)
@@ -76,7 +77,7 @@ export async function fitDemos(sample: Edition): Promise<Record<string, Edition>
             const openings = links.filter((pin) => pin.walk?.opening)
             const arches = openings.filter((pin) => pin.walk?.opening?.radius)
             console.log(
-                `DA360 · ${edition.id} · ${cache.size} panoramas · ${links.length} fitted links · ${openings.length - arches.length} doorways · ${arches.length} arches (both directions)`,
+                `DA360 · ${edition.id} · ${cache.size} parallax grids · ${links.length} fitted links · ${openings.length - arches.length} doorways · ${arches.length} arches (both directions)`,
             )
         }
         return demos

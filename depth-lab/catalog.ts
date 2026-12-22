@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { wrap, type Scene } from '../domain/tour.ts'
 import { exhibits } from '../hosting/showcase.ts'
+import { encodeDepth } from '../web/depth.ts'
 import { calibrate, estimate } from '../web/geometry.ts'
 import type { Walk } from '../web/walk.ts'
 
@@ -20,6 +21,7 @@ async function luminance(scene: Scene, angle: number, pitch: number): Promise<nu
 }
 
 export const assets = new Map<string, Float32Array>()
+export const grids: Record<string, string> = {}
 export const estimates: Record<string, Walk | undefined> = {}
 for (const { edition } of exhibits) {
     const scenes = edition.tour.scenes
@@ -27,6 +29,7 @@ for (const { edition } of exhibits) {
         const bytes = readFileSync('.depth.local/' + scene.asset + '.disp')
         const data = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
         const depth = calibrate(data, scene.heading ?? 0)
+        grids[scene.asset] = encodeDepth(data)
         assets.set(scene.asset, data)
         return depth
     })

@@ -104,6 +104,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
             )
         case 'motion': {
             const modes: Motion[] = ['walk']
+            const parallax = tour.scenes.some((scene) => scene.depth)
+            if (parallax) modes.push('planes')
             if (demo) modes.push('previous')
             modes.push('glide')
             if (
@@ -130,7 +132,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             <Icon name={mode === camera.motion ? 'check' : 'motion'} />
                             {
                                 {
-                                    walk: demo ? 'Walk through · AI depth' : 'Walk through',
+                                    walk: parallax ? 'Walk through · Parallax' : 'Walk through',
+                                    planes: 'Walk without parallax',
                                     previous: 'Previous walk',
                                     glide: 'Directional glide',
                                     ground: 'Terrace depth study',
@@ -141,8 +144,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                     ))}
                     {demo ? (
                         <p>
-                            AI depth was fitted in advance. Choose Previous walk to compare the same
-                            route with the original movement.
+                            Look slightly to the side as you walk. Switch off parallax to compare the
+                            same path. Previous walk uses the original movement.
                         </p>
                     ) : (
                         <p>

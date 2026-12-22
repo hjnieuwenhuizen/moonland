@@ -1,10 +1,11 @@
 import { wrap, type Pose, type Scene } from '../domain/tour.ts'
 import { eyePosition, planWalk, previousWalk, thresholdProgress, type Walk } from './walk.ts'
+import { Parallax } from './parallax.ts'
 import { walkingShader } from './walking-shader.ts'
 
 export const rad = Math.PI / 180
 export const clamp = (x: number, min: number, max: number): number => Math.max(min, Math.min(x, max))
-export type Motion = 'walk' | 'previous' | 'glide' | 'ground' | 'instant'
+export type Motion = 'walk' | 'planes' | 'previous' | 'glide' | 'ground' | 'instant'
 type LoadMedia = (asset: string, size: 'small' | 'large', signal: AbortSignal) => Promise<Blob>
 type Texture = { asset: string; texture: WebGLTexture }
 type Load = { asset: string; controller: AbortController; promise: Promise<Texture> }
@@ -21,11 +22,6 @@ out vec4 color;
 uniform sampler2D beforeImage, afterImage;
 uniform vec2 lens, eye, heading;
 uniform float travel, course, ground;
-vec3 samplePano(sampler2D tex, vec3 v, float offset){
-    vec3 d=normalize(v);
-    vec2 uv=vec2((atan(d.x,d.z)+offset)/6.2831853, -asin(clamp(d.y,-1.,1.))/3.14159265)+.5;
-    return texture(tex,uv).rgb;
-}
 ${walkingShader}
 void main(){
     vec2 p=screen*lens;
@@ -59,6 +55,7 @@ void main(){
 export class Panorama {
     private gl: WebGL2RenderingContext
     private program: WebGLProgram
+    private parallax: Parallax
     private uniforms: Record<string, WebGLUniformLocation> = {}
     private source?: Texture
     private neighbor?: Texture
@@ -113,6 +110,7 @@ export class Panorama {
             this.uniforms[key] = gl.getUniformLocation(program, key)!
         gl.uniform1i(this.uniforms.beforeImage, 0)
         gl.uniform1i(this.uniforms.afterImage, 1)
+        this.parallax = new Parallax(gl, program)
     }
     private async upload(asset: string, signal: AbortSignal): Promise<Texture> {
         const gl = this.gl
@@ -200,7 +198,8 @@ export class Panorama {
         const current = this.scene
         const linked = bearing !== undefined && current !== undefined
         const aligned = linked && current.heading !== null && next.heading !== null
-        const planner = motion === 'walk' ? planWalk : motion === 'previous' ? previousWalk : undefined
+        const automatic = motion === 'walk' || motion === 'planes'
+        const planner = automatic ? planWalk : motion === 'previous' ? previousWalk : undefined
         const path = linked ? planner?.(current, next, bearing) : undefined
         const arrival = aligned
             ? this.camera
@@ -214,12 +213,19 @@ export class Panorama {
             const { gl, uniforms: u } = this
             gl.uniform1f(u.course, (path?.bearing ?? bearing) * rad)
             gl.uniform1f(u.ground, proxy)
-            const fitted = motion === 'walk' && path?.opening
+            const fitted = automatic && path?.opening
+            const measured = automatic && !!path && current.pins.some((pin) => pin.walk === path)
+            const grids =
+                measured && current.depth && next.depth
+                    ? ([current.depth, next.depth] as const)
+                    : undefined
+            if (motion === 'walk' && grids) this.parallax.load(...grids)
+            this.parallax.use(motion === 'walk' && !!grids)
             gl.uniform1f(u.reveal, fitted ? 0.44 : 0.65)
             this.setGeometry(path)
             await this.animate(path?.duration ?? (aligned ? 680 : 390), (t) => {
                 if (path && fitted) t = thresholdProgress(path, t)
-                if (path) gl.uniform3f(u.position, ...eyePosition(path, t))
+                if (path) gl.uniform3f(u.position, ...eyePosition(path, t, !!grids))
                 this.draw(t, arrival.pitch, offset)
             })
         }
@@ -251,6 +257,7 @@ export class Panorama {
         this.cancel()
         if (this.neighbor) this.gl.deleteTexture(this.neighbor.texture)
         if (this.source) this.gl.deleteTexture(this.source.texture)
+        this.parallax.dispose()
         this.gl.deleteProgram(this.program)
     }
     private setGeometry(path?: Walk): void {

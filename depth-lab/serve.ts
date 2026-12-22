@@ -1,12 +1,13 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { transform } from 'esbuild'
-import { assets, estimates } from './catalog.ts'
+import { assets, estimates, grids } from './catalog.ts'
 
 const address = '127.0.0.1:4194'
 const files = new Map([
     ['/', 'depth-lab/index.html'],
     ['/style.css', 'depth-lab/style.css'],
+    ['/web/parallax.ts', 'web/parallax.ts'],
     ['/web/walk.ts', 'web/walk.ts'],
     ['/web/walking-shader.ts', 'web/walking-shader.ts'],
     ['/domain/tour.ts', 'domain/tour.ts'],
@@ -57,7 +58,9 @@ createServer(async (req, res) => {
     }
     try {
         if (url === '/paths') {
-            res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(estimates))
+            res.writeHead(200, { 'Content-Type': 'application/json' }).end(
+                JSON.stringify({ estimates, grids }),
+            )
             return
         }
         if (url.startsWith('/depth/')) {

@@ -1,4 +1,5 @@
 import { type Pose, type Scene } from '../domain/tour.ts'
+import { Parallax } from '../web/parallax.ts'
 import { walkingShader } from '../web/walking-shader.ts'
 import { eyePosition, thresholdProgress, type Walk } from '../web/walk.ts'
 
@@ -17,11 +18,6 @@ uniform vec2 lens,eye,heading;
 uniform float travel,course;
 uniform int display;
 
-vec3 samplePano(sampler2D tex, vec3 v, float offset){
-    vec3 d=normalize(v);
-    vec2 uv=vec2((atan(d.x,d.z)+offset)/6.2831853,-asin(clamp(d.y,-1.,1.))/3.14159265)+.5;
-    return texture(tex,uv).rgb;
-}
 ${walkingShader}
 
 void main(){
@@ -60,6 +56,7 @@ interface Frame {
 
 export class Comparison {
     private gl: WebGL2RenderingContext
+    private parallax: Parallax
     private uniforms: Record<string, WebGLUniformLocation> = {}
     private textures = new Map<string, WebGLTexture>()
     private canvas: HTMLCanvasElement
@@ -91,6 +88,7 @@ export class Comparison {
         }
         gl.uniform1i(this.uniforms.beforeImage, 0)
         gl.uniform1i(this.uniforms.afterImage, 1)
+        this.parallax = new Parallax(gl, program)
     }
 
     async load(from: Scene, to: Scene, signal: AbortSignal): Promise<void> {
@@ -136,6 +134,7 @@ export class Comparison {
                 if (bytes instanceof ImageBitmap) bytes.close()
             }
         }
+        if (from.depth && to.depth) this.parallax.load(from.depth, to.depth)
         this.size = size
     }
     private size = 'large'
@@ -188,12 +187,13 @@ export class Comparison {
                 ((to.heading ?? 0) + offset) * rad,
             )
             const fitted = path && path === frame.estimated
+            this.parallax.use(Boolean(fitted && from.depth && to.depth))
             const travel = fitted ? thresholdProgress(path, t) : t
             gl.uniform1f(u.reveal, fitted ? 0.44 : 0.65)
             gl.uniform1f(u.travel, travel)
             gl.uniform1f(u.course, (path?.bearing ?? frame.bearing) * rad)
             if (path) {
-                gl.uniform3f(u.position, ...eyePosition(path, travel))
+                gl.uniform3f(u.position, ...eyePosition(path, travel, fitted))
                 gl.uniform3f(u.room, path.length, path.halfWidth, path.ceiling)
                 gl.uniform4f(u.captures, path.startHeight, path.endHeight, path.behind, path.ahead)
                 const door = path.opening

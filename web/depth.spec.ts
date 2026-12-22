@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { wrap, type Tour } from '../domain/tour.ts'
+import { depthCharacters, depthHeight, depthWidth, wrap, type Tour } from '../domain/tour.ts'
 import { validate } from '../server/validation.ts'
 import { exhibits } from '../hosting/showcase.ts'
-import { fitChanges, type Prediction } from './depth.ts'
+import { encodeDepth, fitChanges, type Prediction } from './depth.ts'
 import { planWalk } from './walk.ts'
 
 function fixture(): Tour {
@@ -103,4 +103,48 @@ test('explicit refit replaces both directions and leaves the source revision unt
     assert.equal(result.fitted, 2)
     for (const scene of result.tour.scenes) assert.notEqual(scene.pins[0].walk!.duration, 1111)
     assert.equal(a.pins[0].walk!.duration, 1111)
+})
+
+test('compact grids preserve native longitude, depth order and relative scale across the seam', () => {
+    const data = new Float32Array(504 * 252).fill(1)
+    for (let y = 100; y < 152; y++) {
+        for (let x = 0; x < 504; x++) data[y * 504 + x] = x < 16 || x >= 488 ? 1 : 0.125
+    }
+    const grid = encodeDepth(data)
+    assert.equal(grid.length, depthCharacters)
+    assert.equal(encodeDepth(data.map((v) => v * 4)), grid)
+    const pixels = Buffer.from(grid, 'base64')
+    assert.equal(pixels.length, depthHeight * depthWidth)
+    const row = (depthHeight / 2) * depthWidth
+    const inverse = (x: number) => 2 * (pixels[row + x] / 255) ** 2
+    assert.equal(inverse(0), inverse(depthWidth - 1))
+    assert.ok(Math.abs(inverse(0) / inverse(depthWidth / 2) - 8) < 0.2)
+})
+
+test('grid pairs survive validation, yield to author edits and fall back on asset replacement', async () => {
+    const tour = fixture()
+    const { tour: fitted } = await fitChanges(tour, tour, predict, true)
+    assert.deepEqual(validate(JSON.parse(JSON.stringify(fitted))), JSON.parse(JSON.stringify(fitted)))
+    assert.ok(fitted.scenes.every((s) => s.depth?.length === depthCharacters))
+    for (const depth of ['short', '!'.repeat(depthCharacters)]) {
+        const invalid = structuredClone(fitted)
+        invalid.scenes[0].depth = depth
+        assert.throws(() => validate(invalid))
+    }
+    const limit = new TextEncoder().encode(JSON.stringify(fitted)).length
+    const changed = { ...fitted, title: fitted.title + '大' }
+    const result = await fitChanges(fitted, changed, predict, false, limit)
+    assert.equal(result.tour.title, changed.title)
+    assert.ok(result.tour.scenes.every((s) => !s.depth && s.pins[0].walk))
+    const replaced = structuredClone(fitted)
+    replaced.scenes[0].asset = 'c'.repeat(64)
+    const offline = await fitChanges(fitted, replaced, async () => {
+        throw Error('Offline')
+    })
+    assert.ok(offline.tour.scenes.every((s) => !s.depth && !s.pins[0].walk))
+    const refit = await fitChanges(result.tour, result.tour, predict, {
+        from: fitted.scenes[0].id,
+        to: fitted.scenes[1].id,
+    })
+    assert.deepEqual(refit.tour, changed)
 })

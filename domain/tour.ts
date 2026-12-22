@@ -33,11 +33,17 @@ export interface Pin extends Pose {
     walk?: Walk
 }
 
+// Panorama-space square-root disparity, one byte per texel, unpadded base64.
+export const depthWidth = 96
+export const depthHeight = depthWidth / 2
+export const depthCharacters = (depthWidth * depthHeight * 4) / 3
+
 export interface Scene {
     id: string
     title: string
     asset: string
     layout: Layout
+    depth?: string
     // Texture longitude at world yaw zero. Null means the images aren't aligned yet.
     heading: number | null
     start: Pose

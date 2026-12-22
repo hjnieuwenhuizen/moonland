@@ -142,10 +142,12 @@ export function thresholdProgress(path: Walk, progress: number): number {
     return progress - 0.42 * offset * weight ** 2
 }
 
-export function eyePosition(path: Walk, progress: number): [number, number, number] {
+export function eyePosition(path: Walk, progress: number, measured = false): [number, number, number] {
     const phase = Math.PI * progress
     const envelope = Math.sin(phase) ** 2
     const stride = Math.sin(2 * phase)
     const height = path.startHeight + (path.endHeight - path.startHeight) * progress
-    return [0.018 * stride * envelope, height + 0.024 * stride ** 2 * envelope, path.length * progress]
+    // Shift weight across the stride while keeping clearance at narrow jambs.
+    const sway = measured ? Math.min(0.054, (path.opening?.halfWidth ?? 1) * 0.15) : 0.018
+    return [sway * stride * envelope, height + 0.024 * stride ** 2 * envelope, path.length * progress]
 }

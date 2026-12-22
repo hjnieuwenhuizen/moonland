@@ -14,6 +14,7 @@ test('all gallery pins select a precomputed walk without changing the comparison
         }))
         assert.deepEqual(edition, original)
         for (const scene of fitted.tour.scenes) {
+            assert.ok(scene.depth)
             for (const pin of scene.pins) {
                 const { target } = pin
                 assert.equal(target.kind, 'scene')
