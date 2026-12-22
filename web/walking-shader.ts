@@ -22,6 +22,17 @@ vec3 samplePano(sampler2D tex, vec3 ray, float offset){
 vec3 reproject(sampler2D grid, vec3 ray, vec3 delta, float proxy, float offset, float height, float freedom){
     vec3 seed=ray+delta*proxy;
     if(!parallax || freedom<=0.) return seed;
+    // A low roof over an open view often puts thin posts against the sky.
+    // Keep each upright on one horizontal range across the floor boundary.
+    if(room.z>6. && opening.x==0. && textureLod(grid,vec2(.5,0.),2.).r>.48){
+        float horizon=textureLod(grid,vec2(panoUV(ray,offset).x,.5),2.).r;
+        float radial=mix(.075,.19,smoothstep(.04,.42,horizon))/height;
+        float horizontal=length(ray.xz);
+        vec3 upright=ray+delta*horizontal*radial;
+        float edge=smoothstep(.32,.76,abs(ray.y));
+        seed=mix(upright,seed,edge);
+        freedom*=edge;
+    }
     float scale=max(length(seed),.0001);
     vec3 base=seed/scale;
     vec3 lateral=delta-ray*dot(ray,delta);
