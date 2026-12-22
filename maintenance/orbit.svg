@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 580" fill="none">
+    <defs>
+        <radialGradient id="halo">
+            <stop stop-color="#b76848" stop-opacity=".42"/>
+            <stop offset="1" stop-color="#b76848" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="dusk" x2=".3" y2="1">
+            <stop stop-color="#ffe3b0"/>
+            <stop offset=".55" stop-color="#ff935c"/>
+            <stop offset="1" stop-color="#9e494c"/>
+        </linearGradient>
+        <clipPath id="moon">
+            <circle cx="320" cy="290" r="182"/>
+        </clipPath>
+        <pattern id="print" width="4" height="4" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r=".75" fill="#241924" opacity=".4"/>
+        </pattern>
+        <path id="ridge" d="M100 325 164 296 192 302 247 268 270 279 300 269 376 317 413 301 458 322 525 293"/>
+        <path id="star" d="M0-9Q1 0 8 0 1 0 0 9-1 0-8 0-1 0 0-9Z" fill="#fff2d2"/>
+    </defs>
+    <circle cx="320" cy="290" r="290" fill="url(#halo)"/>
+    <g stroke="#b7b4ce" stroke-opacity=".42">
+        <circle cx="320" cy="290" r="222" stroke-dasharray="1 7"/>
+        <ellipse cx="320" cy="290" rx="300" ry="86" transform="rotate(-23 320 290)"/>
+        <ellipse cx="320" cy="290" rx="266" ry="122" transform="rotate(61 320 290)" opacity=".5"/>
+    </g>
+    <g clip-path="url(#moon)">
+        <circle cx="320" cy="290" r="182" fill="url(#dusk)"/>
+        <circle cx="262" cy="206" r="38" fill="#fff0c8"/>
+        <path fill="#cd624b" d="M120 245 160 217 222 266 292 239 317 257 365 216 392 222 430 188 525 271V485H120Z"/>
+        <path fill="#913f43" d="M120 220 163 244 207 236 290 302 369 257 381 260 429 232 515 274V485H120Z"/>
+        <path fill="#492838" d="M120 286 148 260 195 293 237 267 268 279 330 260 386 294 422 265 520 314V485H120Z"/>
+        <path fill="#191823" d="M100 325 164 296 192 302 247 268 270 279 300 269 376 317 413 301 458 322 525 293V485H100Z"/>
+        <g stroke="#ff9663" opacity=".48">
+            <use href="#ridge"/>
+            <use href="#ridge" y="5"/>
+            <use href="#ridge" y="12"/>
+            <use href="#ridge" y="21"/>
+            <use href="#ridge" y="32"/>
+            <use href="#ridge" y="45"/>
+            <use href="#ridge" y="60"/>
+            <use href="#ridge" y="77"/>
+            <use href="#ridge" y="96"/>
+            <use href="#ridge" y="117"/>
+            <use href="#ridge" y="140"/>
+            <use href="#ridge" y="165"/>
+            <use href="#ridge" y="192"/>
+        </g>
+        <circle cx="320" cy="290" r="182" fill="url(#print)"/>
+    </g>
+    <path d="M20 290a300 86 0 0 0 600 0" transform="rotate(-23 320 290)" stroke="#ffeacb" stroke-width="1.6"/>
+    <g transform="rotate(-23 320 290)">
+        <circle cx="427" cy="370" r="10" fill="#ff9560" stroke="#0c0e14" stroke-width="3"/>
+        <circle cx="427" cy="370" r="16" stroke="#ffeacb" opacity=".6"/>
+    </g>
+    <use href="#star" x="138" y="147"/>
+    <use href="#star" x="489" y="98"/>
+    <use href="#star" x="531" y="406"/>
+    <use href="#star" x="230" y="515"/>
+    <g fill="#ffd9bc">
+        <circle cx="76" cy="262" r="2"/>
+        <circle cx="167" cy="453" r="2"/>
+        <circle cx="571" cy="323" r="2"/>
+        <circle cx="454" cy="487" r="2"/>
+        <circle cx="301" cy="49" r="2"/>
+    </g>
+</svg>
