@@ -1,10 +1,15 @@
+import type { Edition } from '../domain/tour.ts'
 import { exhibits, galleryURL, imageURL } from './showcase.ts'
 import { explore } from './explore.tsx'
 import * as device from './device.ts'
 import type { cloudStore } from './cloud-store.ts'
 
+declare const FITTED_DEMOS: Record<string, Edition>
+
 const [, section, mode, key] = location.pathname.split('/')
 const exhibit = mode === 'demo' ? exhibits.find((item) => item.edition.id === key) : undefined
+const demoId = exhibit?.edition.id ?? (section === 'meridian' && !mode ? 'sundowner' : undefined)
+export const demo = demoId !== undefined
 export const gallery = exhibit ? galleryURL + '#' + exhibit.edition.id : null
 export const highlight = exhibit?.highlight
 export const cloud = section === 'meridian' && (mode === 'studio' || mode === 't')
@@ -26,8 +31,8 @@ export async function prepare(root: Element): Promise<boolean> {
         explore(root, studioURL)
         return false
     }
-    if (exhibit) {
-        library = { ...device.library, read: async () => exhibit.edition }
+    if (demoId) {
+        library = { ...device.library, read: async () => FITTED_DEMOS[demoId] }
         return true
     }
     if (!cloud) return true

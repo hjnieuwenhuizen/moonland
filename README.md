@@ -16,9 +16,17 @@ MoonLand started in April 2018 with a simple interaction. Point at a door in a 3
 | --- | --- | --- |
 | [![Sunlight through the ballroom doors](hosting/gallery/old_hall-thumb.webp)](https://moonland-prod.web.app/meridian/demo/sharivka) | [![Ballycorus stone chimney](hosting/gallery/smelting_tower_01-thumb.webp)](https://moonland-prod.web.app/meridian/demo/ballycorus) | [![Lythwood terrace under the trees](hosting/gallery/lythwood_terrace-thumb.webp)](https://moonland-prod.web.app/meridian/demo/lythwood) |
 | [**Sharivka ↗**](https://moonland-prod.web.app/meridian/demo/sharivka) · 3 stops | [**Ballycorus ↗**](https://moonland-prod.web.app/meridian/demo/ballycorus) · 3 stops | [**Lythwood ↗**](https://moonland-prod.web.app/meridian/demo/lythwood) · 4 stops |
-| Walk under the balcony. Turn left in the sun gallery to find the bay window. | Follow the hill path through the arch. Choose **Look up** to see a circle of sky. | Cross the lawn into the lodge. The guest room is a separate jump from the lounge. |
+| Walk under the balcony. Turn left in the sun gallery to find the bay window. | Follow the hill path through the arch. Choose **Look up** to see a circle of sky. | Cross the lawn into the lodge. The guest room is a separate space linked from the lounge. |
 
 [Explore the collection](https://moonland-prod.web.app/meridian/explore) with the arrow keys or select a photograph. Each tour opens without sign-in. The [routes](hosting/showcase.ts) and photographs ship with the website. The maps show the order of the stops. Distances and headings are approximate.
+
+### Compare two walks
+
+All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/meridian/), use the same DA360 Small model as Studio. The [release packager](hosting/demo-depth.ts) fits all 16 directional links from the public images. Visitors download only the fitted parameters with the tour.
+
+1. Open a tour and choose **Movement → Walk through · AI depth**. This is the default unless your device requests reduced motion.
+2. Walk to the next view and return. Choose **Movement → Previous walk** and repeat the route.
+3. Compare the roofline at Lythwood and the arch at Ballycorus. The previous version includes hand-fitted openings. Automatic estimates can miss narrow entrances.
 
 ## The movement study
 
@@ -27,7 +35,7 @@ MoonLand started in April 2018 with a simple interaction. Point at a door in a 3
 | 01 &nbsp; Sun Deck | 02 &nbsp; Overlook |
 | --- | --- |
 | ![Sun Deck panorama detail](prototype/assets/deck-thumb.jpg) | ![Overlook panorama detail](prototype/assets/overlook-thumb.jpg) |
-| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through**, **Directional glide** and **Terrace depth study** under **Movement**. |
+| [Start here](https://moonland-prod.web.app/meridian/). Drag until the marker sits off center. Click **Overlook** and watch the horizon. | Choose **Face Sun Deck**, then take the return marker. Compare **Walk through · AI depth**, **Directional glide** and **Terrace depth study** under **Movement**. |
 
 Drag or use the arrow keys to look around. Pinch or scroll to zoom. The heading strip lets you scrub through a full turn. The small map shows links between scenes, with a wedge for your field of view.
 
@@ -78,7 +86,7 @@ These ports are unauthenticated. Keep them private. Desktop data and the hosted 
 | **Terrace depth study** | A separate experiment fitted to Sundowner’s two viewpoints. |
 | **Reduced motion** | An immediate change once the next image is ready. Selected automatically when your system requests reduced motion. |
 
-The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) projects both photographs onto the same surfaces as the eye moves. [Fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
+The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) projects both photographs onto the same surfaces as the eye moves. In **Previous walk**, [hand-fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
 
 ### Automatic depth &nbsp; / &nbsp; Inside the editor
 

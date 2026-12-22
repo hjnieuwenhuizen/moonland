@@ -118,7 +118,10 @@ export function planWalk(from: Scene, to: Scene, bearing: number): Walk | undefi
     const pin = from.pins.find(
         (p) => p.yaw === bearing && p.target.kind === 'scene' && p.target.id === to.id,
     )
-    if (pin?.walk) return pin.walk
+    return pin?.walk ?? previousWalk(from, to, bearing)
+}
+
+export function previousWalk(from: Scene, to: Scene, bearing: number): Walk | undefined {
     if (from.heading === null || to.heading === null) return
     for (const entry of paths) {
         if (entry.from === from.asset && entry.to === to.asset) return entry.path

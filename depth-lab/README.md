@@ -4,9 +4,9 @@
 
 Choose **Play walk**. Pause near the threshold and drag either image. Both sides share a clock, field of view and gaze. Choose **Maps** to see the relative depth of the two original panoramas. Each color scale is local to its image.
 
-| A · Current | B · AI depth |
+| A · Previous walk | B · AI depth |
 | --- | --- |
-| Meridian’s existing camera path and walking shader | Same shader with a new path calculated from the two depth maps, original hotspot bearings and headings |
+| Meridian’s previous camera path and walking shader | Same shader with a new path calculated from the two depth maps, original hotspot bearings and headings |
 | Hand-fitted geometry where available | Automatic floor normalization, room dimensions, opening detection and exposure estimate |
 
 This experiment fits simple planes and openings to the predicted distances. It does not reconstruct hidden surfaces. The estimates assume level ground beneath the camera. Two depth maps alone cannot establish the true distance, yaw or exposure between captures. The unaligned guest room retains the saved arrival jump on both sides.

@@ -1,10 +1,10 @@
 import { wrap, type Pose, type Scene } from '../domain/tour.ts'
-import { eyePosition, planWalk, type Walk } from './walk.ts'
+import { eyePosition, planWalk, previousWalk, type Walk } from './walk.ts'
 import { walkingShader } from './walking-shader.ts'
 
 export const rad = Math.PI / 180
 export const clamp = (x: number, min: number, max: number): number => Math.max(min, Math.min(x, max))
-export type Motion = 'walk' | 'glide' | 'ground' | 'instant'
+export type Motion = 'walk' | 'previous' | 'glide' | 'ground' | 'instant'
 type LoadMedia = (asset: string, size: 'small' | 'large', signal: AbortSignal) => Promise<Blob>
 type Texture = { asset: string; texture: WebGLTexture }
 type Load = { asset: string; controller: AbortController; promise: Promise<Texture> }
@@ -199,7 +199,8 @@ export class Panorama {
         const current = this.scene
         const linked = bearing !== undefined && current !== undefined
         const aligned = linked && current.heading !== null && next.heading !== null
-        const path = linked && motion === 'walk' ? planWalk(current, next, bearing) : undefined
+        const planner = motion === 'walk' ? planWalk : motion === 'previous' ? previousWalk : undefined
+        const path = linked ? planner?.(current, next, bearing) : undefined
         const arrival = aligned
             ? this.camera
             : path?.turn !== undefined

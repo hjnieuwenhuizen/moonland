@@ -6,6 +6,7 @@ import { basename, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Library } from '../server/store.ts'
 import { exhibits, imageURL } from './showcase.ts'
+import { fitDemos } from './demo-depth.ts'
 import { seed } from '../server/sample.ts'
 
 const output = 'dist/meridian'
@@ -58,6 +59,7 @@ try {
         }
     }
     await copyFile('prototype/assets/deck-small.jpg', output + '/terrace.jpg')
+    const demos = await fitDemos(sample)
     const result = await build({
         entryPoints: ['web/app.tsx', 'web/style.css'],
         outdir: output,
@@ -68,7 +70,7 @@ try {
         minify: true,
         metafile: true,
         external: ['/meridian/fonts/*', '/meridian/terrace.jpg'],
-        define: { SUNDOWNER: JSON.stringify(sample) },
+        define: { SUNDOWNER: JSON.stringify(sample), FITTED_DEMOS: JSON.stringify(demos) },
         plugins: [
             {
                 name: 'hosted-library',

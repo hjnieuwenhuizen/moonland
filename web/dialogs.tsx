@@ -1,7 +1,8 @@
 import type { JSX } from 'preact'
-import { id, owner, previewLink, tourPath, browserOnly, cloud, logout, studioURL } from './api.ts'
+import { demo, id, owner, previewLink, tourPath, browserOnly, cloud, logout, studioURL } from './api.ts'
 import { Modal, PinForm } from './editor.tsx'
 import { Icon } from './icons.tsx'
+import type { Motion } from './renderer.ts'
 import { words, type Workspace } from './workspace.ts'
 
 export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | null {
@@ -101,23 +102,26 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                     )}
                 </>,
             )
-        case 'motion':
+        case 'motion': {
+            const modes: Motion[] = ['walk']
+            if (demo) modes.push('previous')
+            modes.push('glide')
+            if (
+                owner === 'local' &&
+                id === 'sundowner' &&
+                tour.scenes.length === 2 &&
+                tour.scenes.every((s) => s.id === 'deck' || s.id === 'overlook')
+            )
+                modes.push('ground')
+            modes.push('instant')
             return content(
                 'Movement',
                 <>
-                    {(['walk', 'glide', 'ground', 'instant'] as const).map((mode) => (
+                    {modes.map((mode) => (
                         <button
                             class="option"
                             key={mode}
-                            disabled={
-                                mode === 'ground' &&
-                                !(
-                                    owner === 'local' &&
-                                    id === 'sundowner' &&
-                                    tour.scenes.length === 2 &&
-                                    tour.scenes.every((s) => s.id === 'deck' || s.id === 'overlook')
-                                )
-                            }
+                            aria-pressed={mode === camera.motion}
                             onClick={() => {
                                 camera.setMotion(mode)
                                 open(null)
@@ -126,7 +130,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             <Icon name={mode === camera.motion ? 'check' : 'motion'} />
                             {
                                 {
-                                    walk: 'Walk through',
+                                    walk: demo ? 'Walk through · AI depth' : 'Walk through',
+                                    previous: 'Previous walk',
                                     glide: 'Directional glide',
                                     ground: 'Terrace depth study',
                                     instant: 'Reduced motion',
@@ -134,13 +139,21 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             }
                         </button>
                     ))}
-                    <p>
-                        Walk through keeps your gaze steady on aligned views and fitted return links.
-                        Other links use the saved arrival view. Choose Reduced motion to skip the
-                        animation.
-                    </p>
+                    {demo ? (
+                        <p>
+                            AI depth was fitted in advance. Choose Previous walk to compare the same
+                            route with the original movement.
+                        </p>
+                    ) : (
+                        <p>
+                            Walk through keeps your gaze steady on aligned views and fitted return links.
+                            Other links use the saved arrival view. Choose Reduced motion to skip the
+                            animation.
+                        </p>
+                    )}
                 </>,
             )
+        }
         case 'upload':
             return content(
                 'Add panoramas',

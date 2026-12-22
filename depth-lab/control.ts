@@ -84,7 +84,7 @@ function display() {
     const maps = mode === 'depth'
     for (const button of modeButtons)
         button.setAttribute('aria-pressed', String(button.dataset.mode === mode))
-    const a = 'A · Current'
+    const a = 'A · Previous walk'
     const b = 'B · AI depth'
     element('#first').textContent = maps ? from.title : mode === 'estimated' ? b : a
     element('#second').textContent = maps ? to.title : b
