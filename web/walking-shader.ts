@@ -34,8 +34,11 @@ vec3 walk(vec3 worldRay, vec3 axis){
     // Shorten overlap on exposed skylines. Grass and close side detail
     // change over later in the stride, when their projected speed peaks.
     float outdoors=smoothstep(6.,9.,room.z);
-    float overlap=mix(.11,.062,outdoors);
-    float lead=.13*ray.z*(1.-outdoors*smoothstep(.02,.45,-ray.y));
+    float overlap=mix(.11,.052,outdoors);
+    // Let the destination grow out from the vanishing point. Changing the
+    // whole horizon at once leaves two visible skylines on long approaches.
+    float peripheral=smoothstep(.02,.72,length(ray.xy));
+    float lead=.13*ray.z*mix(1.,1.38-1.28*peripheral,outdoors);
     float blend=smoothstep(.5-overlap,.5+overlap,travel+lead);
     float adaptation=1.;
 

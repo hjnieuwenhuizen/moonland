@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import {
+    cloudManifestBytes,
     removeScene,
     type Edition,
     type Layout,
@@ -9,7 +10,7 @@ import {
     type Scene,
     type Tour,
 } from '../domain/tour.ts'
-import { id, owner, studio, library, previewLink, tourPath, unpublish } from './api.ts'
+import { cloud, id, owner, studio, library, previewLink, tourPath, unpublish } from './api.ts'
 import { LocalDepth } from './local-depth.ts'
 import { fitChanges } from './depth.ts'
 import { useCamera } from './camera.ts'
@@ -92,6 +93,7 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
                     return local.predict(asset)
                 },
                 retry,
+                cloud ? cloudManifestBytes : undefined,
             )
         } finally {
             setFitting(false)

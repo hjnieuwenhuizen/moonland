@@ -126,6 +126,13 @@ export function PinForm({
                     placeholder="Use destination name"
                 />
             </label>
+            {kind === 'scene' && (
+                <p>
+                    {pin.walk && pin.target.kind === 'scene' && pin.target.id === destination
+                        ? 'Local depth applied · ' + (pin.walk.duration / 1000).toFixed(2) + ' s walk'
+                        : 'Depth is fitted on this device. Add a return hotspot to align the walk both ways.'}
+                </p>
+            )}
             <button class="primary">Save hotspot</button>
             {remove && (
                 <button type="button" class="danger" onClick={remove}>

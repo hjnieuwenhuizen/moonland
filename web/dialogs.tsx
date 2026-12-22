@@ -28,6 +28,8 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
         copyLink,
         revoke,
     } = workspace
+    const links = tour.scenes.flatMap((scene) => scene.pins.filter((pin) => pin.target.kind === 'scene'))
+    const fitted = links.filter((pin) => pin.walk).length
     const choose = (event: Event) => {
         event.preventDefault()
         return new FormData(event.currentTarget as HTMLFormElement)
@@ -298,7 +300,9 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                         </button>
                     )}
                     <button class="primary" onClick={publish}>
-                        Publish revision {revision}
+                        {links.length > fitted
+                            ? 'Fit missing walks and publish'
+                            : 'Publish revision ' + revision}
                     </button>
                 </>,
             )
@@ -313,6 +317,12 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                               ? 'This link opens the saved revision in this browser profile only. Clearing site data removes your tours.'
                               : 'Only available on this computer while the server is running.'}
                     </p>
+                    {links.length > 0 && (
+                        <p>
+                            Revision {revision} · Local depth on {fitted} of {links.length} scene links.
+                            {fitted < links.length && ' Remaining links use standard movement.'}
+                        </p>
+                    )}
                     <a href={previewLink} target="_blank" rel="noopener">
                         {previewLink} ↗
                     </a>

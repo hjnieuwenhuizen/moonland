@@ -81,3 +81,14 @@ test('a zero-degree reciprocal turn is distinct from an unknown heading', async 
     const { tour: draft } = await fitChanges(tour, tour, predict, true)
     for (const scene of draft.scenes) assert.equal(Math.abs(scene.pins[0].walk!.turn!), 0)
 })
+
+test('limited manifest space preserves the tour without splitting a reciprocal pair', async () => {
+    const tour = fixture()
+    tour.title = 'The house · 大廳'
+    const bytes = new TextEncoder().encode(JSON.stringify(tour)).length
+    const result = await fitChanges(tour, tour, predict, true, bytes + 250)
+    assert.equal(result.skipped, 2)
+    assert.deepEqual(result.tour, tour)
+    const fitted = await fitChanges(tour, tour, predict, true, bytes + 1000)
+    assert.equal(fitted.fitted, 2)
+})

@@ -52,6 +52,8 @@ export interface Tour {
     scenes: Scene[]
 }
 
+export const cloudManifestBytes = 500_000
+
 export interface Edition {
     owner: string
     id: string

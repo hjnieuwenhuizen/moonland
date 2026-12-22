@@ -9,7 +9,13 @@ import {
     type Firestore,
     type DocumentData,
 } from 'firebase/firestore/lite'
-import type { Edition, Listing, Tour, Layout } from '../domain/tour.ts'
+import {
+    cloudManifestBytes,
+    type Edition,
+    type Listing,
+    type Tour,
+    type Layout,
+} from '../domain/tour.ts'
 import { validate } from '../server/validation.ts'
 import { processImage } from './images.ts'
 
@@ -19,7 +25,7 @@ const maxChunks = 32
 
 function snapshot(tour: Tour, revision: number) {
     const manifest = JSON.stringify(validate(tour))
-    if (new TextEncoder().encode(manifest).length > 500_000)
+    if (new TextEncoder().encode(manifest).length > cloudManifestBytes)
         throw Error('Tour too large for this workspace.')
     const assets = [...new Set(tour.scenes.map((scene) => scene.asset))]
     return { revision, manifest, assets }

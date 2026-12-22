@@ -76,6 +76,7 @@ export async function fitChanges(
     next: Tour,
     predict: Predict,
     retry = false,
+    budget = Infinity,
 ): Promise<FitResult> {
     const tour = structuredClone(next)
     const old = new Map(previous.scenes.map((s) => [s.id, s]))
@@ -108,6 +109,10 @@ export async function fitChanges(
 
     let fitted = 0
     let skipped = 0
+    // A fitted pair must never crowd authored content out of the cloud manifest.
+    let remaining = Number.isFinite(budget)
+        ? budget - new TextEncoder().encode(JSON.stringify(tour)).length
+        : Infinity
     let available = true
     for (const [pin, [from, to]] of pending) {
         const returns = links(to, from.id)
@@ -115,14 +120,24 @@ export async function fitChanges(
         const pair = back && pending.has(back)
         if (pair) pending.delete(back)
         const count = pair ? 2 : 1
-        if (!available) {
+        if (!available || remaining <= 0) {
             skipped += count
             continue
         }
         try {
             const path = fitLink(from, to, pin, back, await predict(from.asset), await predict(to.asset))
+            const returning = pair ? reverse(path) : undefined
+            // Walk parameters are ASCII numbers. Include the key and comma.
+            const size = (walk: Walk) => JSON.stringify(walk).length + ',"walk":'.length
+            const bytes = size(path) + (returning ? size(returning) : 0)
+            if (bytes > remaining) {
+                skipped += count
+                remaining = 0
+                continue
+            }
+            remaining -= bytes
             pin.walk = path
-            if (pair) back.walk = reverse(path)
+            if (pair) back.walk = returning
             fitted += count
         } catch {
             // A blocked runtime should cost at most one timeout per operation.
