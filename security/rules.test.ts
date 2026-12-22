@@ -5,7 +5,13 @@ import { doc, getDoc, getDocs, collection, setDoc, deleteDoc } from 'firebase/fi
 import { ref, uploadBytes, getMetadata, listAll, deleteObject, getBytes } from 'firebase/storage'
 
 const rules = (name: string) =>
-    readFile(new URL('../' + name + '.maintenance.rules', import.meta.url), 'utf8')
+    readFile(
+        new URL(
+            '../' + name + (name === 'firestore' ? '.meridian.rules' : '.maintenance.rules'),
+            import.meta.url,
+        ),
+        'utf8',
+    )
 
 test('Meridian hosting requires zero client access to legacy data', { timeout: 90000 }, async (t) => {
     const env = await initializeTestEnvironment({
@@ -16,6 +22,8 @@ test('Meridian hosting requires zero client access to legacy data', { timeout: 9
     t.after(() => env.cleanup())
     const paths = [
         'users/tester',
+        'unPublishedTours/tester/tours/sun',
+        'publishedTours/tester/tours/sun',
         'users/tester/unPublishedTours/sun',
         'users/tester/publishedTours/sun',
         'other/test',

@@ -1,5 +1,5 @@
 import type { JSX } from 'preact'
-import { id, owner, previewLink, tourPath, browserOnly } from './api.ts'
+import { id, owner, previewLink, tourPath, browserOnly, cloud, logout, studioURL } from './api.ts'
 import { Modal, PinForm } from './editor.tsx'
 import { Icon } from './icons.tsx'
 import { words, type Workspace } from './workspace.ts'
@@ -26,6 +26,7 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
         remove,
         publish,
         copyLink,
+        revoke,
     } = workspace
     const choose = (event: Event) => {
         event.preventDefault()
@@ -45,6 +46,16 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
             return content(
                 'Your tours',
                 <>
+                    {cloud && (
+                        <a href={studioURL}>
+                            Cloud studio <Icon name="right" />
+                        </a>
+                    )}
+                    {browserOnly && (
+                        <a href={studioURL}>
+                            Sign in to cloud studio <Icon name="right" />
+                        </a>
+                    )}
                     {browserOnly && (
                         <p>
                             These tours live in this browser. Clearing site data removes them. Use test
@@ -71,6 +82,11 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             </label>
                             <button class="primary">Create tour</button>
                         </form>
+                    )}
+                    {cloud && (
+                        <button class="option" onClick={logout}>
+                            Sign out
+                        </button>
                     )}
                 </>,
             )
@@ -137,10 +153,12 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                         </select>
                     </label>
                     <p>
-                        JPEG, PNG or WebP. Up to 64 MiB per image.{' '}
-                        {browserOnly
-                            ? 'Saved in this browser. Keep a backup of your originals.'
-                            : 'Originals stay on this computer.'}
+                        JPEG, PNG or WebP. Up to {cloud ? 16 : 64} MiB per image.{' '}
+                        {cloud
+                            ? 'Originals stay private to your cloud account.'
+                            : browserOnly
+                              ? 'Saved in this browser. Keep a backup of your originals.'
+                              : 'Originals stay on this computer.'}
                     </p>
                     <button class="primary">Add to tour</button>
                 </form>,
@@ -231,21 +249,38 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                 : null
         case 'publish':
             return content(
-                'Publish locally',
+                cloud ? 'Publish by link' : 'Publish locally',
                 <>
                     <p>
                         Revision {revision} · {tour.scenes.length} scenes · Opens on{' '}
                         {tour.scenes.find((s) => s.id === tour.entry)?.title}.
                     </p>
                     <p>
-                        {browserOnly
-                            ? 'This saves a viewer copy in this browser only. Nothing is uploaded or shared publicly.'
-                            : 'The viewer on this computer will switch to this revision. Later edits stay private to the studio.'}
+                        {cloud
+                            ? 'Anyone with the link can view this revision, its display images and outbound links. Later draft edits stay private.'
+                            : browserOnly
+                              ? 'This saves a viewer copy in this browser only. Nothing is uploaded or shared publicly.'
+                              : 'The viewer on this computer will switch to this revision. Later edits stay private to the studio.'}
                     </p>
                     {live && (
                         <a href={previewLink} target="_blank" rel="noopener">
                             View current publication ↗
                         </a>
+                    )}
+                    {cloud && !!live && (
+                        <button
+                            class="danger"
+                            onClick={() => {
+                                if (
+                                    confirm(
+                                        'Withdraw this link for all visitors? Already downloaded copies remain.',
+                                    )
+                                )
+                                    void revoke()
+                            }}
+                        >
+                            Withdraw link
+                        </button>
                     )}
                     <button class="primary" onClick={publish}>
                         Publish revision {revision}
@@ -254,12 +289,14 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
             )
         case 'published':
             return content(
-                'Published locally',
+                cloud ? 'Your share link' : 'Published locally',
                 <>
                     <p>
-                        {browserOnly
-                            ? 'This link opens the saved revision in this browser profile only. Clearing site data removes your tours.'
-                            : 'Only available on this computer while the server is running.'}
+                        {cloud
+                            ? 'Share this URL with anyone. Visitors can view your tour without signing in.'
+                            : browserOnly
+                              ? 'This link opens the saved revision in this browser profile only. Clearing site data removes your tours.'
+                              : 'Only available on this computer while the server is running.'}
                     </p>
                     <a href={previewLink} target="_blank" rel="noopener">
                         {previewLink} ↗

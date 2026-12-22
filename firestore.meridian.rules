@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+    match /databases/{database}/documents {
+        function signedIn() {
+            return request.auth != null && request.auth.token.firebase.sign_in_provider in [
+                'password', 'google.com', 'facebook.com'
+            ];
+        }
+        function validKey(key) {
+            return key.matches('^[a-f0-9-]{36}$');
+        }
+        function owns(key) {
+            return signedIn() && get(/databases/$(database)/documents/meridianKeys/$(key)).data.uid == request.auth.uid;
+        }
+        function publicPath(key) {
+            return /databases/$(database)/documents/meridianPublic/$(key);
+        }
+        function validDraft(row) {
+            return row.keys().hasOnly(['manifest','revision','assets','live'])
+                && row.revision is int && row.revision > 0
+                && row.manifest is string && row.manifest.size() <= 500000
+                && row.assets is list && row.assets.size() <= 500
+                && (row.live == null || row.live is int);
+        }
+        match /meridianAccounts/{uid}/tours/{key} {
+            function author() {
+                return signedIn() && request.auth.uid == uid;
+            }
+            function publishing(row) {
+                return row.diff(resource.data).affectedKeys().hasOnly(['live'])
+                    && ((row.live == null && !existsAfter(publicPath(key)))
+                    || (row.live == row.revision && getAfter(publicPath(key)).data.revision == row.live));
+            }
+            allow get, list: if author();
+            allow create: if author() && validKey(key) && validDraft(request.resource.data)
+                && request.resource.data.revision == 1 && request.resource.data.live == null
+                && getAfter(/databases/$(database)/documents/meridianKeys/$(key)).data.uid == uid;
+            allow update: if author() && owns(key) && validDraft(request.resource.data)
+                && ((request.resource.data.revision == resource.data.revision + 1
+                    && request.resource.data.live == resource.data.live)
+                || publishing(request.resource.data));
+        }
+        match /meridianKeys/{key} {
+            allow create: if signedIn() && validKey(key) && request.resource.data == {'uid': request.auth.uid};
+            match /images/{asset}/parts/{part} {
+                function visible() {
+                    return exists(publicPath(key)) && part.matches('^(thumb|small|large)-[0-9]+$')
+                        && asset in get(publicPath(key)).data.assets;
+                }
+                allow get: if owns(key) || visible();
+                allow create: if owns(key) && asset.matches('^[a-f0-9]{64}$')
+                    && part.matches('^(original|thumb|small|large)-([0-9]|[12][0-9]|3[01])$')
+                    && request.resource.data.keys().hasOnly(['count','bytes'])
+                    && request.resource.data.count is int && request.resource.data.count >= 1 && request.resource.data.count <= 32
+                    && request.resource.data.bytes is bytes && request.resource.data.bytes.size() <= 524288;
+            }
+        }
+        match /meridianPublic/{key} {
+            function matchesDraft(row) {
+                let draft = getAfter(/databases/$(database)/documents/meridianAccounts/$(request.auth.uid)/tours/$(key)).data;
+                return row.keys().hasOnly(['manifest','revision','assets'])
+                    && row.revision == draft.revision && row.revision == draft.live
+                    && row.manifest == draft.manifest && row.assets == draft.assets;
+            }
+            allow get: if validKey(key);
+            allow create, update: if owns(key) && matchesDraft(request.resource.data);
+            allow delete: if owns(key)
+                && getAfter(/databases/$(database)/documents/meridianAccounts/$(request.auth.uid)/tours/$(key)).data.live == null;
+        }
+    }
+}

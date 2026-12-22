@@ -51,3 +51,7 @@ The adapter accepts the known Firebase download URI form, checks the bucket and 
 4. Only after approval, freeze writes, capture the final delta, repeat reconciliation and switch a small reviewed cohort with its dependencies. Retain the previous release and an immediate maintenance fallback. On any privacy leak, missing media or incorrect route, stop traffic, revert the route pointer and reconcile writes before resuming. No cutover action is implemented here.
 
 See the [synthetic rehearsal](../rehearsal/README.md) for fault injection and the [integration spec](meridian.spec.ts) for branch and file access checks.
+
+### Metadata-only review
+
+When object downloads are blocked, a separate report can still examine a protected Firestore REST capture and object metadata. Run `node migration/metadata.ts <private-directory>` with a restored `restore.json` and independently recorded `source.sha256`. The capture contains a bucket name, timestamp, raw document array and object metadata array. The output is a private offline HTML report. It compares branches, checks route keys, resolves hotspot destinations and records provisional directions. All image, stereo and orientation checks remain blocked. This command has no promotion path.

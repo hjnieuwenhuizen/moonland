@@ -1,0 +1,44 @@
+import * as device from './device.ts'
+import type { cloudStore } from './cloud-store.ts'
+
+const [, section, mode, key] = location.pathname.split('/')
+export const cloud = section === 'meridian' && (mode === 'studio' || mode === 't')
+export const studio = cloud ? mode === 'studio' : device.studio
+export const browserOnly = !cloud
+export const { owner, review } = device
+export const id = cloud ? (key ?? '') : device.id
+export const studioURL = 'https://moonland-prod.firebaseapp.com/meridian/studio'
+export const tourPath = (owner: string, key: string): string =>
+    cloud
+        ? '/meridian/' + (studio ? 'studio' : 't') + '/' + encodeURIComponent(key)
+        : device.tourPath(owner, key)
+export const previewLink = cloud ? 'https://moonland-prod.web.app/meridian/t/' + id : device.previewLink
+export let library: typeof device.library = device.library
+let account: ReturnType<typeof cloudStore> | null = null
+
+export async function prepare(root: Element): Promise<boolean> {
+    if (!cloud) return true
+    if (studio && location.hostname !== 'moonland-prod.firebaseapp.com') {
+        location.replace(studioURL + (id ? '/' + encodeURIComponent(id) : '') + location.hash)
+        return false
+    }
+    if ((id || !studio) && !/^[-a-f0-9]{36}$/.test(id)) throw Error('Unknown tour address.')
+    root.textContent = 'Opening Meridian…'
+    const { connect } = await import('./account.tsx')
+    root.textContent = ''
+    account = await connect(root, studio, id)
+    if (!account) return false
+    library = account
+    return true
+}
+export const thumbnail = (asset: string): string =>
+    account ? account.thumbnail(asset) : device.thumbnail(asset)
+export const media: typeof device.media = (asset, size, signal) =>
+    account ? account.media(asset, size, signal) : device.media(asset, size, signal)
+export const logout = async (): Promise<void> => {
+    await (await import('./account.tsx')).logout()
+}
+export async function unpublish(revision: number): Promise<void> {
+    if (!account) throw Error('No active cloud workspace.')
+    await account.unpublish(revision)
+}

@@ -2,7 +2,7 @@
 export type Branch = 'draft' | 'published'
 export type Button2018 = {
     id: number
-    buttonType: number
+    buttonType?: number
     actionType: number
     action: string | number
     scale: number

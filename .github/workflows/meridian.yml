@@ -31,7 +31,7 @@ jobs:
               run: >
                   npx --yes firebase-tools@15.15.0 emulators:exec
                   --config firebase.emulators.json --project demo-meridian
-                  --only firestore,storage "node --test security/rules.test.ts"
+                  --only firestore,storage,auth "node --test --test-concurrency=1 security/rules.test.ts hosting/cloud.emulator.ts"
             - run: npm run package:hosting
             - uses: actions/upload-artifact@v4
               with:

@@ -8,7 +8,7 @@ import type { Asset } from './legacy.ts'
 
 const button = z.object({
     id: z.number().int(),
-    buttonType: z.number().int(),
+    buttonType: z.number().int().optional(),
     actionType: z.number().int(),
     action: z.union([z.string(), z.number()]),
     scale: z.number(),
@@ -28,7 +28,7 @@ const view = z.object({
     buttons: z.array(button),
     start: z.object({ yaw: z.number(), pitch: z.number().min(-90).max(90) }).optional(),
 })
-const document = z.object({
+export const document = z.object({
     owner: identifier,
     id: identifier,
     branch: z.enum(['draft', 'published']),

@@ -1,7 +1,7 @@
 ![MoonLand · Meridian — 360° tour studio](docs/meridian.svg)
 
 <p align="center">
-    <a href="https://moonland-prod.web.app/meridian/edit/sundowner#edit"><strong>Open the editor</strong></a>
+    <a href="https://moonland-prod.firebaseapp.com/meridian/studio"><strong>Open the editor</strong></a>
     &nbsp; · &nbsp;
     <a href="https://moonland-prod.web.app/meridian/"><strong>Walk the tour</strong></a>
     &nbsp; · &nbsp;
@@ -23,13 +23,25 @@ Drag or use the arrow keys to look around. Pinch or scroll to zoom. The heading 
 
 ## Build a route
 
-1. In [Studio](https://moonland-prod.web.app/meridian/edit/sundowner), open **Tours**, create a tour and select panoramas. Use upright 2∶1 equirectangular images or 1∶1 top/bottom pairs. JPEG, PNG and WebP are supported up to 64 MiB and 90 megapixels each.
+1. Sign in to [Studio](https://moonland-prod.firebaseapp.com/meridian/studio) with an existing Google or email account registered with MoonLand. Create a tour or start with Sundowner. Use upright 2∶1 equirectangular images or 1∶1 top/bottom pairs. JPEG, PNG and WebP are supported up to 16 MiB and 90 megapixels each in the cloud studio.
 2. Face a distant landmark in each view. Under **Align heading**, set the current bearing to 0° and apply. Existing pins stay attached to the same pixels. Use **Save arrival view** for a scene without a reliable common heading.
 3. Select **Add hotspot** and point at the destination. Drag to reposition it. Link to a scene, another tour or a website. Add a return marker where you want a two-way path.
 4. Set the opening view, **Preview** the walk, then **Publish tour**. The viewer follows the published revision. Further saves advance only the draft.
 
+5. Copy the link and open it in a second browser. Select **Publish tour → Withdraw link** to take the tour offline. People who already downloaded a copy can keep it.
+
 > [!IMPORTANT]
-> **The hosted studio saves only in this browser.** Uploaded images, drafts and viewer copies stay in IndexedDB on this device. Viewer links to your edits work in the same browser profile. Clearing site data removes them. Keep your original images. The [public walk](https://moonland-prod.web.app/meridian/) always starts from the licensed example.
+> **Anyone with the link can view a published tour.** Only the owner can edit it or read original uploads. Keep backups. Cloud storage is limited and every panorama fetch consumes quota.
+
+### Where your tours live
+
+| Workspace | Persistence | Who can open the link |
+| --- | --- | --- |
+| [Cloud studio](https://moonland-prod.firebaseapp.com/meridian/studio) | Firebase Authentication and Firestore | Anyone with a published URL |
+| [Browser workspace](https://moonland-prod.web.app/meridian/edit/sundowner#edit) | IndexedDB in the original browser profile | This browser profile only |
+| Desktop | Local SQLite and files | This computer while the servers run |
+
+The browser workspace remains available for earlier experiments. Its images stay on the device. Clearing site data removes them. No browser or legacy projects are automatically uploaded.
 
 ## Run the desktop workspace
 
@@ -58,7 +70,8 @@ The terrace experiment adds approximate floor and wall distances fitted to those
 | --- | --- |
 | [Domain](domain/tour.ts) | Camera bearings, scene graph, targets and revisions |
 | [Studio and viewer](web/app.tsx) | Preact, TypeScript and a shared camera |
-| [Hosted studio](hosting/device.ts) | Browser storage, separate drafts and viewer copies |
+| [Cloud studio](hosting/cloud-store.ts) | Owner-scoped drafts, immutable media parts and transactional publication |
+| [Browser workspace](hosting/device.ts) | IndexedDB, separate drafts and viewer copies |
 | [Local service](server/store.ts) | SQLite transactions, revision conflicts, media processing and publication |
 | [2018 import](migration/README.md) | Offline audit, verified restore, staging and visual review |
 | [Design studies](prototype/NOTES.md) | The original interactive directions and their Meridian hybrid |
@@ -67,7 +80,9 @@ The terrace experiment adds approximate floor and wall distances fitted to those
 
 Firebase Hosting serves Meridian under `/meridian/`. The root and legacy tour URLs stay in [maintenance](maintenance/). The [release workflow](.github/workflows/meridian.yml) packages only the browser app, licensed assets and maintenance files. The [Hosting configuration](firebase.meridian.json) has no database, storage or functions deploy targets.
 
-The [Firestore](firestore.maintenance.rules) and [Storage](storage.maintenance.rules) policies deny every client operation, including signed-in requests. CI exercises both policies in [Firebase emulators](https://firebase.google.com/docs/rules/unit-tests) using synthetic data. These tests cover client access. Legacy download tokens, server permissions and authenticated ownership need separate review before any customer cutover.
+The [Firestore policy](firestore.meridian.rules) permits authenticated authoring only in new Meridian paths. Shared links resolve an exact publication key. Anonymous listing, draft reads, original downloads and legacy access stay denied. [Cloud Storage](storage.maintenance.rules) stays closed. The pilot stores media as immutable 512 KiB parts in Firestore. Reads scale with bytes and visit count. Removed assets and interrupted uploads can still consume storage. Use dedicated object storage and a retention policy before expanding beyond the pilot.
+
+CI exercises both policies in [Firebase emulators](https://firebase.google.com/docs/rules/unit-tests) using synthetic data. These tests cover client access. Legacy download tokens, server permissions and authenticated ownership need separate review before any customer cutover.
 
 ### Credits
 

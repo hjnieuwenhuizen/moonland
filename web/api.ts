@@ -38,3 +38,12 @@ export const library = {
     upload: (file: File, layout: Layout): Promise<{ asset: string }> =>
         request('/api/upload?layout=' + layout, file),
 }
+
+// The static release supplies its own authentication and publication adapter.
+export const cloud = false
+export const studioURL = ''
+export const prepare = async (_root: Element): Promise<boolean> => true
+export const logout = async (): Promise<void> => {}
+export const unpublish = async (_revision: number): Promise<void> => {
+    throw Error('Only cloud links can be revoked.')
+}

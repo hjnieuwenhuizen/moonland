@@ -1,6 +1,17 @@
 import { render, type JSX } from 'preact'
 import { type Edition, type Listing } from '../domain/tour.ts'
-import { id, owner, studio, review, library, tourPath, browserOnly } from './api.ts'
+import {
+    id,
+    owner,
+    studio,
+    review,
+    library,
+    tourPath,
+    browserOnly,
+    cloud,
+    studioURL,
+    prepare,
+} from './api.ts'
 import { Dialogs } from './dialogs.tsx'
 import { Inspector } from './editor.tsx'
 import { Logo, Icon } from './icons.tsx'
@@ -42,8 +53,8 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                         <button onClick={() => open('tours')}>
                             Tours <Icon name="right" />
                         </button>
-                    ) : browserOnly ? (
-                        <a class="studio-link" href="/meridian/edit/sundowner#edit">
+                    ) : browserOnly || cloud ? (
+                        <a class="studio-link" href={studioURL}>
                             Open studio <Icon name="right" />
                         </a>
                     ) : (
@@ -79,7 +90,7 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                     </button>
                     {studio ? (
                         <span>
-                            {browserOnly ? 'This browser · ' : ''}
+                            {browserOnly ? 'This browser · ' : cloud ? 'Cloud · ' : ''}
                             {saving ? 'Saving…' : live === revision ? 'Published' : 'Draft'} · {revision}
                         </span>
                     ) : (
@@ -145,6 +156,7 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
 async function boot(): Promise<void> {
     const root = document.querySelector('#root')!
     try {
+        if (!(await prepare(root))) return
         const projects = studio ? await library.list() : []
         if (!id) {
             if (!projects.length) throw Error('No local tours.')
@@ -159,7 +171,25 @@ async function boot(): Promise<void> {
         document.title = initial.tour.title + ' · MoonLand'
         render(<Meridian initial={initial} projects={projects} />, root)
     } catch (e) {
-        root.textContent = e instanceof Error ? e.message : 'Tour unavailable.'
+        if (cloud) {
+            render(
+                <main class="account">
+                    <section>
+                        <Logo />
+                        <h1>Unavailable</h1>
+                        <p>
+                            {studio
+                                ? 'Check your connection and sign in with an existing account.'
+                                : 'This link may have been withdrawn. Check the address or try again later.'}
+                        </p>
+                        <a href={studio ? studioURL : '/meridian/'}>
+                            {studio ? 'Your studio' : 'Explore Sundowner'}
+                        </a>
+                    </section>
+                </main>,
+                root,
+            )
+        } else root.textContent = e instanceof Error ? e.message : 'Tour unavailable.'
     }
 }
 void boot()

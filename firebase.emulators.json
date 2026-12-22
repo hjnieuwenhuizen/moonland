@@ -1,9 +1,10 @@
 {
-    "firestore": { "rules": "firestore.maintenance.rules" },
+    "firestore": { "rules": "firestore.meridian.rules" },
     "storage": { "rules": "storage.maintenance.rules" },
     "emulators": {
         "firestore": { "host": "127.0.0.1", "port": 8088 },
         "storage": { "host": "127.0.0.1", "port": 9199 },
+        "auth": { "host": "127.0.0.1", "port": 9099 },
         "ui": { "enabled": false }
     }
 }

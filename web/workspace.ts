@@ -9,7 +9,7 @@ import {
     type Scene,
     type Tour,
 } from '../domain/tour.ts'
-import { id, owner, studio, library, previewLink, tourPath } from './api.ts'
+import { id, owner, studio, library, previewLink, tourPath, unpublish } from './api.ts'
 import { useCamera } from './camera.ts'
 
 type Panel =
@@ -162,6 +162,13 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
             setLive(revision)
             setPanel('published')
         })
+    const revoke = () =>
+        run(async () => {
+            await unpublish(revision)
+            setLive(null)
+            setPanel(null)
+            setMessage('Viewer link withdrawn')
+        })
     const copyLink = () =>
         run(async () => {
             await navigator.clipboard.writeText(previewLink)
@@ -197,6 +204,7 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
         remove,
         publish,
         copyLink,
+        revoke,
         toggleEditing,
         togglePlace: () => setPlacing(!placing),
         toggleClean: () => setClean(!clean),

@@ -37,6 +37,7 @@ try {
             )
         }
     }
+    await copyFile('prototype/assets/deck-small.jpg', output + '/terrace.jpg')
     const result = await build({
         entryPoints: ['web/app.tsx', 'web/style.css'],
         outdir: output,
@@ -46,14 +47,14 @@ try {
         target: 'es2022',
         minify: true,
         metafile: true,
-        external: ['/meridian/fonts/*'],
+        external: ['/meridian/fonts/*', '/meridian/terrace.jpg'],
         define: { SUNDOWNER: JSON.stringify(sample) },
         plugins: [
             {
-                name: 'device-library',
+                name: 'hosted-library',
                 setup(context) {
                     context.onResolve({ filter: /^\.\/api\.ts$/ }, () => ({
-                        path: resolve('hosting/device.ts'),
+                        path: resolve('hosting/adapter.ts'),
                     }))
                     context.onLoad({ filter: /\/web\/style\.css$/ }, async (args) => {
                         const { readFile } = await import('node:fs/promises')
@@ -66,7 +67,7 @@ try {
     })
     const inputs = Object.keys(result.metafile.inputs)
     if (
-        !inputs.includes('hosting/device.ts') ||
+        !inputs.includes('hosting/adapter.ts') ||
         inputs.includes('web/api.ts') ||
         inputs.some((p) => p.startsWith('migration/'))
     ) {
