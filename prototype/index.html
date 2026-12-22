@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>MoonLand — Sundowner</title>
+        <link rel="stylesheet" href="style.css" />
+        <link rel="icon" href="data:," />
+    </head>
+    <body>
+        <main id="app">
+            <div id="layout"></div>
+            <section id="stage" aria-label="Interactive tour">
+                <canvas aria-label="360° panorama. Drag to look or use WASD." tabindex="0"></canvas>
+                <div id="markers"></div>
+                <div id="hud"></div>
+                <div id="toast" role="status">Opening Sundowner…</div>
+            </section>
+            <aside id="studio"></aside>
+        </main>
+        <nav id="switcher" aria-label="Preview controls"></nav>
+        <dialog></dialog>
+        <script type="module" src="main.ts"></script>
+    </body>
+</html>

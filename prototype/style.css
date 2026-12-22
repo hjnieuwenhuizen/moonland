@@ -1,0 +1,1801 @@
+@font-face {
+    font-family: Manrope;
+    src: url(assets/manrope-latin-wght-normal.woff2);
+}
+@font-face {
+    font-family: Bodoni;
+    src: url(assets/bodoni-moda-latin-wght-normal.woff2);
+}
+@font-face {
+    font-family: Anton;
+    src: url(assets/anton-latin-400-normal.woff2);
+}
+@font-face {
+    font-family: Space;
+    src: url(assets/space-grotesk-latin-wght-normal.woff2);
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    background: #18191b;
+    color: white;
+    font:
+        600 14px Manrope,
+        sans-serif;
+    overflow: hidden;
+    height: 100dvh;
+    display: grid;
+    place-items: center;
+}
+button,
+input {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    min-width: 0;
+}
+button {
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition:
+        background 0.18s,
+        color 0.18s,
+        scale 0.18s;
+    touch-action: manipulation;
+}
+button:hover {
+    scale: 1.045;
+}
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #fa802e;
+    outline-offset: 3px;
+}
+button[hidden],
+[hidden] {
+    display: none !important;
+}
+svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+h1,
+h2,
+p {
+    margin: 0;
+}
+small,
+.serial,
+.bearing,
+.angles,
+.edition {
+    font:
+        500 11px/1.4 'SFMono-Regular',
+        Consolas,
+        monospace;
+    letter-spacing: 0.105em;
+    text-transform: uppercase;
+}
+#app {
+    --ink: #161816;
+    --sun: #ff7636;
+    --pad: clamp(22px, 3.1vw, 64px);
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    container-type: inline-size;
+    background: #201f1c;
+}
+#layout,
+#hud,
+#stage,
+canvas,
+#markers {
+    position: absolute;
+    inset: 0;
+}
+#layout,
+#hud,
+#markers {
+    pointer-events: none;
+}
+#layout,
+#hud {
+    z-index: 2;
+}
+#layout button,
+#hud button,
+#layout input,
+#hud input,
+.hotspot,
+.turn {
+    pointer-events: auto;
+}
+canvas {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+}
+canvas:active {
+    cursor: grabbing;
+}
+.placing canvas {
+    cursor: crosshair;
+}
+#stage {
+    overflow: hidden;
+    isolation: isolate;
+}
+#stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#100f0d66, transparent 24%, transparent 60%, #0b0b09a8);
+    pointer-events: none;
+}
+#markers {
+    z-index: 1;
+}
+.busy #markers,
+.busy .hint {
+    visibility: hidden;
+}
+header,
+footer,
+.actions,
+.brand,
+.name,
+.hint,
+.tools,
+.photos,
+.reels,
+.cutTitle,
+.target,
+.scenes {
+    display: flex;
+    align-items: center;
+}
+header,
+footer {
+    position: absolute;
+    left: var(--pad);
+    right: var(--pad);
+    justify-content: space-between;
+}
+header {
+    top: 32px;
+}
+footer {
+    bottom: 44px;
+    align-items: flex-end;
+}
+.brand {
+    font: 750 23px Manrope;
+    letter-spacing: -1.25px;
+    gap: 8px;
+}
+.brand svg {
+    width: 41px;
+    height: 39px;
+    color: var(--sun);
+    stroke: none;
+}
+.name {
+    margin-right: auto;
+    margin-left: 24px;
+    padding-left: 24px;
+    border-left: 1px solid #ffffff66;
+    letter-spacing: -0.035em;
+    font-size: 15px;
+    font-weight: 600;
+}
+.actions {
+    gap: 10px;
+}
+.actions button,
+.tools button,
+.close,
+.back {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+}
+.actions button,
+.tools > *,
+.turn,
+.back {
+    background: #1719156e;
+    backdrop-filter: blur(16px);
+    border: 1px solid #fff5;
+    color: white;
+}
+.actions button.edit,
+.back {
+    width: auto;
+    border-radius: 30px;
+    padding: 0 19px;
+    font-size: 13px;
+}
+.actions button:hover,
+.tools button:hover,
+.turn:hover {
+    background: #171915a8;
+}
+.tools {
+    position: absolute;
+    flex-direction: column;
+    gap: 13px;
+    right: var(--pad);
+    top: 50%;
+    transform: translateY(-50%);
+}
+.tools > div {
+    border-radius: 30px;
+    display: grid;
+    position: relative;
+}
+.tools > div:after {
+    position: absolute;
+    content: '';
+    width: 50%;
+    height: 1px;
+    top: 50%;
+    left: 25%;
+    background: currentColor;
+    opacity: 0.35;
+}
+.tools .compass {
+    width: 46px;
+    height: 46px;
+}
+.compass svg {
+    transform: rotate(var(--rotation));
+    fill: currentColor;
+}
+.hotspot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    color: white;
+    touch-action: none;
+    filter: drop-shadow(0 2px 7px #14140a40);
+}
+.sign {
+    position: absolute;
+    bottom: calc(100% + 18px);
+    background: #171915be;
+    backdrop-filter: blur(14px);
+    border: 1px solid #fff5;
+    padding: 8px 16px;
+    border-radius: 24px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.sign:after {
+    content: '';
+    width: 1px;
+    height: 18px;
+    background: #fffc;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+}
+.ring {
+    width: 49px;
+    height: 49px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--sun);
+    border: 2px solid white;
+    box-shadow: 0 0 0 7px #fff4;
+    position: relative;
+    transition: scale 0.2s;
+}
+.ring svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.4;
+}
+.ring:before {
+    content: '';
+    position: absolute;
+    inset: -13px;
+    border: 1px solid white;
+    border-radius: inherit;
+}
+.hotspot:hover .ring {
+    scale: 1.12;
+}
+.turn,
+.hint,
+#toast,
+.back {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+.turn {
+    bottom: 24%;
+    padding: 12px 18px;
+    font-size: 13px;
+    border-radius: 24px;
+}
+.hint {
+    gap: 10px;
+    bottom: 109px;
+    font-size: 12px;
+    text-shadow: 0 1px 6px #000;
+    color: #fffd;
+}
+#toast {
+    top: 24%;
+    border-radius: 28px;
+    padding: 12px 18px;
+    color: white;
+    background: #161616dc;
+    z-index: 6;
+    font-size: 13px;
+}
+#toast:empty {
+    display: none;
+}
+.back {
+    top: 100px;
+}
+.A h1 {
+    font: 450 clamp(54px, 6.9vw, 126px)/1.08 Bodoni;
+    letter-spacing: -0.075em;
+    margin: 10px 0 0 -0.04em;
+}
+.chapter {
+    max-width: 44%;
+    overflow-wrap: anywhere;
+}
+.chapter small {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+}
+.chapter small:before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--sun);
+    border-radius: 100%;
+}
+.chapter em {
+    width: 39px;
+    height: 1px;
+    background: #fff8;
+}
+.photos,
+.scenes,
+.reels {
+    gap: 12px;
+}
+.photos button,
+.scenes button,
+.reels button {
+    width: clamp(96px, 9vw, 166px);
+    aspect-ratio: 1.5;
+    position: relative;
+    border-radius: 14px;
+}
+.photos img,
+.scenes img,
+.reels img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+.photos .serial,
+.scenes .serial,
+.reels .serial {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    background: #161616a1;
+    padding: 3px 6px;
+    color: white;
+    border-radius: 6px;
+}
+.photos .active,
+.scenes .active,
+.reels .active {
+    outline: 2px solid var(--sun);
+    outline-offset: 3px;
+}
+.photos .active .serial,
+.scenes .active .serial {
+    background: var(--sun);
+    color: var(--ink);
+}
+#switcher {
+    position: fixed;
+    z-index: 10;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: center;
+    padding: 5px;
+    border: 1px solid #ffffff38;
+    box-shadow: 0 6px 34px #0003;
+    background: #202023f0;
+    backdrop-filter: blur(24px);
+    border-radius: 32px;
+    color: #fff;
+    font-size: 12px;
+}
+#switcher button {
+    height: 35px;
+    min-width: 34px;
+    border-radius: 22px;
+}
+#switcher button:hover {
+    background: #ffffff21;
+}
+#switcher svg {
+    width: 17px;
+}
+#switcher [data-do='list'] {
+    font-weight: 800;
+    min-width: 96px;
+}
+#switcher span {
+    opacity: 0.72;
+    font-weight: 600;
+}
+#switcher i {
+    margin: 0 5px;
+    width: 1px;
+    height: 18px;
+    background: #fff4;
+}
+.device {
+    background: radial-gradient(ellipse at center, #3a3a3e, #17171b);
+}
+#app.phone {
+    width: min(390px, 96vw);
+    height: min(824px, 100dvh - 108px);
+    margin-bottom: 65px;
+    border-radius: 38px;
+    box-shadow:
+        0 0 0 7px #080809,
+        0 0 0 9px #515158,
+        0 14px 88px #0006;
+    --pad: 18px;
+}
+.minimal #switcher,
+.clean #layout,
+.clean #hud,
+.clean #stage:after {
+    display: none;
+}
+.clean #stage {
+    inset: 0;
+    border-radius: 0;
+}
+.clean #layout:has(.actions),
+.clean #hud:has(.actions) {
+    display: block;
+}
+.clean #layout :is(.bill, footer, .brand, .name, .edit, .edition),
+.clean #hud :is(.tools, .bearing, .mapCaption, .edit, .hint, .back) {
+    display: none;
+}
+.clean .actions {
+    margin-left: auto;
+    opacity: 0.6;
+}
+dialog {
+    border: 0;
+    border-radius: 22px;
+    padding: 32px;
+    width: min(90vw, 378px);
+    background: #f9f8f3;
+    color: #1d1e1e;
+    font: 650 14px Manrope;
+}
+dialog::backdrop {
+    background: #1117;
+    backdrop-filter: blur(7px);
+}
+dialog small {
+    display: block;
+    margin: 4px 0 22px;
+}
+dialog button:not(.close) {
+    width: 100%;
+    justify-content: flex-start;
+    border-top: 1px solid #0002;
+    gap: 13px;
+    padding: 16px 0;
+}
+dialog .close {
+    position: absolute;
+    right: 13px;
+    top: 13px;
+}
+dialog p,
+.inspector p {
+    font-size: 12px;
+    line-height: 1.55;
+    opacity: 0.75;
+    margin: 12px 0;
+}
+/* Atlas */
+#app.B {
+    --rail: clamp(298px, 26vw, 430px);
+    --paper: #f2efe2;
+    --sun: #d4fc54;
+}
+.B:not(.clean) #stage {
+    left: var(--rail);
+}
+.index {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--rail);
+    background: var(--paper);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    padding: 32px 28px;
+    gap: 3.5vh;
+    overflow: auto;
+    pointer-events: auto;
+}
+.index .brand svg {
+    color: #151615;
+    --ink: var(--paper);
+}
+.atlasTitle {
+    margin-top: auto;
+    border-top: 1px solid;
+    padding-top: 18px;
+}
+.B h1 {
+    font: 400 clamp(40px, 4.1vw, 75px)/1.2 Anton;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    margin: 10px 0;
+}
+.atlasTitle p {
+    font-size: 13px;
+}
+.map {
+    position: relative;
+    min-height: 120px;
+    flex: 1;
+    max-height: 39vh;
+    overflow: hidden;
+    background-color: #e7e5d7;
+    background-image: radial-gradient(#0004 0.65px, transparent 0.65px);
+    background-size: 6px 6px;
+}
+.map svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 0.65;
+    stroke: #16181648;
+}
+.map .route {
+    stroke: var(--ink);
+    stroke-dasharray: 4 5;
+    stroke-width: 2;
+}
+.map button {
+    position: absolute;
+    border-radius: 100%;
+    background: var(--ink);
+    color: white;
+    width: 36px;
+    height: 36px;
+    transform: translate(-50%, -50%);
+    left: 22%;
+    top: 70%;
+    font: 600 12px monospace;
+}
+.map button + button {
+    left: 77%;
+    top: 30%;
+}
+.map .active {
+    background: var(--sun);
+    color: var(--ink);
+    outline: 1px solid var(--ink);
+    outline-offset: 5px;
+}
+.stops button {
+    width: 100%;
+    height: 62px;
+    border-top: 1px solid #0004;
+    justify-content: flex-start;
+    gap: 18px;
+    font: 650 19px Space;
+    letter-spacing: -0.04em;
+}
+.stops small {
+    display: block;
+    margin-bottom: 15px;
+}
+.stops button > *:last-child {
+    margin-left: auto;
+}
+.stops i {
+    background: var(--sun);
+    width: 15px;
+    height: 15px;
+    border: 1px solid;
+    border-radius: 100%;
+}
+.B .bearing,
+.B .mapCaption,
+.B .actions button,
+.B .tools > *,
+.B .sign {
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: 2px;
+    border: 0;
+}
+.B .bearing,
+.mapCaption {
+    padding: 12px 15px;
+}
+.B .sign,
+.B .ring,
+.B .actions .edit {
+    background: var(--sun);
+    color: var(--ink);
+}
+.B .ring {
+    transform: rotate(45deg);
+    border-radius: 3px;
+    box-shadow: none;
+    border: 1px solid;
+}
+.B .ring:before {
+    inset: -6px;
+}
+.B .ring svg {
+    transform: rotate(-45deg);
+}
+.B .sign {
+    bottom: calc(100% + 27px);
+    font-family: monospace;
+}
+.B .sign:after {
+    background: var(--sun);
+    height: 24px;
+}
+.B .mapCaption {
+    position: absolute;
+    bottom: 32px;
+    right: var(--pad);
+    font: 650 16px Space;
+}
+.mapCaption .serial {
+    margin-right: 18px;
+}
+.B .tools button:hover {
+    background: #d4fc54;
+    border-radius: 0;
+}
+/* Reel */
+#app.C {
+    --ink: #14101d;
+    --sun: #c4adff;
+    --pad: 2.4vw;
+    background: var(--ink);
+    color: var(--sun);
+    font-family: Space;
+}
+.C header {
+    top: 18px;
+}
+.C .actions button {
+    color: var(--sun);
+    border-color: #c4adff80;
+}
+.C .actions .edit {
+    background: var(--sun);
+    color: var(--ink);
+}
+.C .bill {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    position: absolute;
+    top: 76px;
+    left: var(--pad);
+    right: var(--pad);
+}
+.C h1 {
+    font: 700 min(12vw, 15vh)/0.9 Space;
+    letter-spacing: -0.096em;
+    margin-left: -0.06em;
+}
+.C h1 span {
+    display: inline-block;
+    font-size: 0.28em;
+    vertical-align: top;
+    letter-spacing: 0;
+    margin: 0.26em;
+}
+.C .bill small {
+    text-align: right;
+    font-size: 13px;
+}
+.C:not(.clean) #stage {
+    inset: calc(88px + min(10.8vw, 13.5vh)) var(--pad) 124px;
+    border-radius: 20px;
+}
+.C #stage:after {
+    background: linear-gradient(transparent 70%, #140f2080);
+}
+.C footer {
+    bottom: 25px;
+    align-items: center;
+}
+.cutTitle {
+    gap: 18px;
+}
+.cutTitle .serial {
+    font: 400 56px/1 Anton;
+    letter-spacing: -0.04em;
+}
+.cutTitle strong {
+    display: block;
+    font-size: 24px;
+    letter-spacing: -0.05em;
+}
+.reels button {
+    border-radius: 3px;
+    width: 105px;
+    aspect-ratio: 1.7;
+}
+.reels button:not(.active) {
+    opacity: 0.65;
+}
+.C .hotspot {
+    color: var(--ink);
+}
+.C .sign {
+    left: 100%;
+    bottom: auto;
+    border-radius: 0 30px 30px 0;
+    padding: 13px 20px 13px 12px;
+    background: var(--sun);
+    color: var(--ink);
+    border: 0;
+    font-weight: 700;
+    margin-left: -4px;
+}
+.C .sign:after {
+    display: none;
+}
+.C .ring {
+    width: 56px;
+    height: 56px;
+    border: 0;
+    box-shadow: none;
+}
+.C .ring:before {
+    inset: -6px;
+    border-color: var(--sun);
+}
+.C .ring svg {
+    fill: currentColor;
+    width: 18px;
+}
+.C .tools {
+    right: 20px;
+}
+.C .tools > * {
+    color: var(--sun);
+    background: #160e23b3;
+}
+.scrub {
+    position: absolute;
+    bottom: 15px;
+    left: 20px;
+    right: 20px;
+}
+#scrubber {
+    width: 100%;
+    height: 30px;
+    cursor: ew-resize;
+    appearance: none;
+    background: repeating-linear-gradient(90deg, #fff9 0 1px, transparent 1px 9px) center/100% 10px
+        no-repeat;
+}
+#scrubber::-webkit-slider-thumb {
+    appearance: none;
+    width: 5px;
+    height: 28px;
+    background: var(--sun);
+    box-shadow: 0 1px 5px #0005;
+}
+/* Authoring */
+.editing .hotspot {
+    cursor: move;
+}
+.editing .hint,
+.editing .chapter,
+.editing .mapCaption,
+.editing .cutTitle,
+.editing .photos,
+.editing .reels {
+    display: none;
+}
+.inspector {
+    position: absolute;
+    z-index: 4;
+    overflow: auto;
+    pointer-events: auto;
+}
+.inspector label,
+.inspector small,
+.inspector input {
+    display: block;
+}
+.inspector input {
+    width: 100%;
+    padding: 8px 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    border-bottom: 1px solid #8888;
+}
+.inspector label,
+.angles {
+    font-size: 11px;
+}
+.inspector hr {
+    border: none;
+    border-top: 1px solid #8886;
+    margin: 12px 0 18px;
+}
+.inspector .entry {
+    font-size: 12px;
+    margin-top: 8px;
+}
+.inspector .entry svg {
+    width: 15px;
+}
+.inspector .scenes {
+    margin: 19px 3px;
+    gap: 16px;
+}
+.scenes button {
+    width: 45%;
+    max-width: 122px;
+    aspect-ratio: 1.75;
+    border-radius: 7px;
+}
+.target {
+    margin: 14px 0;
+    gap: 12px;
+    font-size: 11px;
+}
+.target strong {
+    display: block;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+.target img {
+    width: 56px;
+    border-radius: 5px;
+}
+.target button {
+    margin-left: auto;
+    width: 26px;
+    height: 32px;
+}
+.angles {
+    opacity: 0.8;
+    font-size: 10px;
+}
+.inspector .place,
+.inspector .publish {
+    padding: 11px 10px;
+    background: var(--sun);
+    color: #161616;
+    width: 100%;
+    font-size: 13px;
+    border-radius: 9px;
+}
+.inspector .place {
+    background: none;
+    color: inherit;
+    border: 1px dashed #888c;
+    margin-top: 14px;
+}
+.A .inspector {
+    top: 105px;
+    left: var(--pad);
+    max-height: calc(100% - 130px);
+    width: 270px;
+    border: 1px solid #fff4;
+    border-radius: 20px;
+    background: #161816d9;
+    backdrop-filter: blur(25px);
+    padding: 23px;
+}
+.B.editing .index > *:not(.brand) {
+    display: none;
+}
+.B .inspector {
+    left: 0;
+    top: 87px;
+    bottom: 0;
+    width: var(--rail);
+    color: var(--ink);
+    padding: 16px 28px;
+}
+.B .inspector button,
+.B .inspector img {
+    border-radius: 0;
+}
+.B .scenes .active {
+    outline-color: var(--ink);
+}
+.C.editing .bill {
+    display: none;
+}
+.C.editing #stage {
+    top: 80px;
+    bottom: 210px;
+}
+.C .inspector {
+    bottom: 78px;
+    left: var(--pad);
+    right: var(--pad);
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 1fr 1fr;
+    align-items: center;
+    column-gap: 22px;
+}
+.C .inspector .scenes {
+    grid-row: span 2;
+    margin: 6px;
+}
+.C .inspector small,
+.C .inspector hr,
+.C .inspector p {
+    display: none;
+}
+.C .inspector .target,
+.C .inspector .place {
+    margin: 6px 0;
+}
+.C .inspector .entry {
+    justify-self: start;
+}
+@container (max-width: 820px) {
+    header {
+        top: 20px;
+    }
+    .brand {
+        font-size: 19px;
+        gap: 4px;
+    }
+    .brand svg {
+        width: 33px;
+    }
+    .actions {
+        gap: 6px;
+    }
+    .actions .edit span,
+    .name,
+    .edition,
+    .hint {
+        display: none;
+    }
+    .actions button.edit,
+    .actions button {
+        padding: 0;
+        width: 40px;
+        height: 40px;
+    }
+    footer {
+        bottom: 96px;
+    }
+    .device footer {
+        bottom: 26px;
+    }
+    .chapter small {
+        font-size: 8px;
+        gap: 5px;
+    }
+    .chapter em {
+        width: 12px;
+    }
+    .chapter {
+        max-width: 58%;
+    }
+    .A h1 {
+        font-size: 11cqw;
+        margin-top: 3px;
+    }
+    .photos,
+    .reels {
+        gap: 8px;
+    }
+    .photos button,
+    .reels button {
+        width: 14cqw;
+        aspect-ratio: 1;
+        border-radius: 8px;
+    }
+    .photos .serial,
+    .reels .serial {
+        font-size: 8px;
+        bottom: 4px;
+        left: 4px;
+    }
+    .tools {
+        right: 12px;
+        top: 26%;
+    }
+    .tools > div {
+        display: none;
+    }
+    .tools .compass {
+        width: 40px;
+        height: 40px;
+    }
+    .turn {
+        bottom: 29%;
+    }
+    .ring {
+        width: 42px;
+        height: 42px;
+    }
+    .sign {
+        font-size: 12px;
+    }
+    .B:not(.clean) #stage {
+        inset: 0 0 214px;
+    }
+    .device .B:not(.clean) #stage {
+        bottom: 145px;
+    }
+    .index {
+        top: auto;
+        width: 100%;
+        height: 214px;
+        display: grid;
+        grid-template-columns: 32% auto;
+        gap: 15px;
+        padding: 22px;
+    }
+    .device .index {
+        height: 145px;
+    }
+    .map {
+        min-height: 100px;
+        max-height: 100px;
+    }
+    .index .brand,
+    .index .atlasTitle,
+    .stops small,
+    .B .mapCaption {
+        display: none;
+    }
+    .stops button {
+        height: 50px;
+        font-size: 16px;
+    }
+    .C .bill {
+        left: 16px;
+        right: 16px;
+    }
+    .C h1 {
+        font-size: 13.6cqw;
+    }
+    .C .bill small {
+        font-size: 7px;
+    }
+    .C header,
+    .C footer {
+        left: 16px;
+        right: 16px;
+    }
+    .C:not(.clean) #stage {
+        inset: calc(92px + 12cqw) 10px 173px;
+    }
+    .device .C:not(.clean) #stage {
+        bottom: 100px;
+    }
+    .C footer {
+        bottom: 95px;
+    }
+    .device .C footer {
+        bottom: 21px;
+    }
+    .C .hotspot .sign {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(100% + 12px);
+        border-radius: 30px;
+        padding: 8px 16px;
+        margin: 0;
+    }
+    .cutTitle {
+        gap: 10px;
+    }
+    .cutTitle .serial {
+        font-size: 40px;
+    }
+    .cutTitle strong {
+        font-size: 18px;
+    }
+    .cutTitle small {
+        font-size: 9px;
+    }
+    #app.editing #stage {
+        inset: 0 0 46%;
+    }
+    .editing .index {
+        display: none;
+    }
+    #app.editing .inspector {
+        background: var(--ink);
+        color: white;
+        top: 54%;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        max-height: none;
+        width: 100%;
+        border-radius: 0;
+        padding: 20px 22px 95px;
+        display: block;
+    }
+    .device #app.editing .inspector {
+        padding-bottom: 26px;
+    }
+    .editing .inspector .scenes {
+        float: right;
+        width: 41%;
+        gap: 9px;
+        margin: 12px 0 10px 16px;
+    }
+    .editing .inspector label {
+        width: 50%;
+    }
+    .editing .inspector .serial,
+    .editing .inspector small,
+    .editing .inspector p {
+        display: none;
+    }
+    .editing .inspector .publish {
+        margin-top: 10px;
+    }
+    .editing .inspector .target {
+        margin: 8px 0;
+    }
+    .editing .inspector hr {
+        margin: 8px 0;
+    }
+    .editing .inspector .place {
+        margin-top: 9px;
+    }
+    .editing .hotspot .sign {
+        bottom: calc(100% + 12px);
+    }
+    .editing .tools {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+.clean .scrub {
+    display: none;
+}
+.C h1 span {
+    letter-spacing: -0.07em;
+    font-size: 0.21em;
+    margin: 0.5em 0 0 0.45em;
+}
+.busy #scrubber {
+    pointer-events: none;
+}
+/* Meridian. Keep the camera mounted as the map gives way to editing. */
+#app.BC {
+    container-name: hybrid;
+    --ink: #15131d;
+    --sun: #d5ff68;
+    --lilac: #c9b5ff;
+    --rail: clamp(316px, 28vw, 470px);
+    --pad: 26px;
+    background: var(--ink);
+    color: var(--lilac);
+    font-family: Space;
+}
+.BC:not(.clean) #stage {
+    inset: 14px 14px 14px var(--rail);
+    border-radius: 25px;
+}
+.BC #stage:after {
+    background: linear-gradient(180deg, #0b08183d, transparent 23%, transparent 62%, #0c0919ae);
+}
+.rail {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    display: flex;
+    flex-direction: column;
+    padding: 26px 26px 88px;
+    gap: clamp(16px, 3.7vh, 50px);
+}
+.mast,
+.cover small,
+.cuts button,
+.caption,
+.dial,
+.locator,
+.chart small {
+    display: flex;
+    align-items: center;
+}
+.mast {
+    justify-content: space-between;
+}
+.BC .brand {
+    font-size: 22px;
+    color: #f2efff;
+}
+.BC .brand svg {
+    color: var(--lilac);
+}
+.archive {
+    font: 12px monospace;
+    border-radius: 21px;
+    padding: 8px 11px;
+    border: 1px solid #cab4ff4d;
+    gap: 6px;
+}
+.archive:hover {
+    background: #c9b5ff24;
+}
+.archive svg {
+    width: 16px;
+    height: 16px;
+}
+.cover {
+    container-type: inline-size;
+}
+.cover small {
+    font-size: clamp(9px, 3.38cqw, 12px);
+    color: #ede7ff99;
+    letter-spacing: 0.05em;
+}
+.cover h1 {
+    margin: 12px 0 0 -0.02em;
+    font: 400 22.1cqw/1.1 Anton;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+}
+.chart {
+    position: relative;
+    background: #c6aff9;
+    flex: 1;
+    min-height: 125px;
+    max-height: 46vh;
+    isolation: isolate;
+    border-radius: 16px;
+    overflow: hidden;
+    color: var(--ink);
+}
+.chart > svg,
+.chart:after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.chart > svg {
+    stroke: none;
+}
+.chart:after {
+    content: '';
+    background: radial-gradient(#21133255 0.6px, transparent 0.9px) 0 0/5px 5px;
+    z-index: 0;
+    mix-blend-mode: multiply;
+}
+.chart .iso {
+    fill: none;
+    stroke: #2713475c;
+    stroke-width: 0.8;
+}
+.chart .ocean {
+    fill: #a286db;
+}
+.chart .trail {
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-dasharray: 4 5;
+}
+.windrose,
+.chart small {
+    position: absolute;
+    left: 16px;
+    top: 10px;
+    font: 26px Space;
+}
+.chart small {
+    left: auto;
+    right: 13px;
+    top: auto;
+    bottom: 11px;
+    font: 10px monospace;
+    letter-spacing: 0.04em;
+}
+.chart button,
+.beam {
+    position: absolute;
+    left: 25.3125%;
+    top: 70%;
+    transform: translate(-50%, -50%);
+    border-radius: 100%;
+}
+.chart button + button,
+.BC[data-scene='1'] .beam {
+    left: 72.1875%;
+    top: 26.96%;
+}
+.chart button {
+    width: 36px;
+    height: 36px;
+    background: var(--ink);
+    color: #fff;
+    font: 600 13px Space;
+    z-index: 2;
+}
+.chart .here {
+    background: var(--sun);
+    color: var(--ink);
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+}
+.beam {
+    width: 62%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%) rotate(var(--azimuth));
+    background: conic-gradient(from calc(var(--arc) / -2), #eaff9ee6 var(--arc), transparent 0);
+    mask-image: radial-gradient(black 30%, transparent 70%);
+    transition:
+        left 0.5s,
+        top 0.5s;
+}
+.cuts {
+    display: grid;
+    gap: 0;
+    margin-top: auto;
+}
+.cuts button {
+    color: #eee9ff99;
+    padding: 12px 0;
+    border-top: 1px solid #c9b5ff36;
+    justify-content: flex-start;
+    gap: 14px;
+}
+.cuts button:hover {
+    scale: 1;
+    color: white;
+}
+.cuts img {
+    width: 63px;
+    height: 43px;
+    object-fit: cover;
+    border-radius: 6px;
+    opacity: 0.65;
+}
+.cuts .serial {
+    font-size: 11px;
+    letter-spacing: 0;
+}
+.cuts strong {
+    font-size: clamp(16px, 1.44vw, 23px);
+    letter-spacing: -0.055em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cuts .current {
+    color: #f4efff;
+}
+.cuts .current img {
+    outline: 2px solid var(--sun);
+    outline-offset: 2px;
+    opacity: 1;
+}
+.cuts :is(svg, .live) {
+    margin-left: auto;
+}
+.live,
+.locator i {
+    display: block;
+    border-radius: 50%;
+    width: 9px;
+    height: 9px;
+    background: var(--sun);
+    box-shadow: 0 0 12px #d5ff6850;
+}
+.BC header {
+    top: var(--pad);
+    color: white;
+}
+.locator {
+    gap: 10px;
+    text-transform: uppercase;
+    font: 11px monospace;
+    letter-spacing: 0.12em;
+}
+.BC .tools > *,
+.BC .actions button,
+.BC .turn,
+.BC .back {
+    background: #130f2296;
+    border-color: #ffffff45;
+}
+.BC .actions .edit {
+    background: var(--lilac);
+    color: var(--ink);
+    border: 0;
+}
+.BC .tools > div {
+    color: white;
+}
+.BC .caption {
+    position: absolute;
+    left: var(--pad);
+    bottom: 30px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+    color: white;
+    max-width: 53%;
+    overflow-wrap: anywhere;
+}
+.caption small {
+    color: var(--sun);
+    letter-spacing: 0.15em;
+}
+.caption strong {
+    font: 600 clamp(42px, 5.5vw, 115px)/0.98 Space;
+    letter-spacing: -0.08em;
+}
+.BC .dial {
+    position: absolute;
+    right: var(--pad);
+    width: 39%;
+    bottom: 30px;
+    gap: 16px;
+    color: white;
+}
+.dial .degrees {
+    font: 14px monospace;
+    min-width: 4ch;
+}
+.dial .scrub {
+    position: relative;
+    inset: auto;
+    flex: 1;
+}
+.dial #scrubber {
+    height: 38px;
+    margin: 0;
+    display: block;
+    background:
+        repeating-linear-gradient(90deg, #fffb 0 1px, transparent 1px 40px) center/100% 21px no-repeat,
+        repeating-linear-gradient(90deg, #fff6 0 1px, transparent 1px 8px) center/100% 10px no-repeat;
+}
+.dial #scrubber::-webkit-slider-thumb {
+    background: var(--sun);
+    width: 4px;
+    border-radius: 4px;
+    height: 33px;
+}
+.BC .sign {
+    background: var(--ink);
+    border-color: transparent;
+    font-weight: 600;
+    font-size: 14px;
+}
+.BC .sign:after {
+    background: var(--ink);
+}
+.BC .ring {
+    border: none;
+    color: var(--ink);
+    box-shadow: 0 0 0 7px #16102028;
+}
+.BC .ring:before {
+    border-color: var(--sun);
+    inset: -8px;
+}
+.BC .ring:after {
+    content: '';
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    width: 76px;
+    height: 13px;
+    border: 1.5px solid var(--sun);
+    border-radius: 100%;
+    transform: translateX(-50%);
+    background: #15131d16;
+}
+.BC .hotspot:hover .ring {
+    transform: translateY(-3px);
+}
+.BC .turn {
+    color: var(--sun);
+}
+.BC .back {
+    color: white;
+    top: 24px;
+}
+.BC.clean :is(.rail, .dial, .caption, .locator) {
+    display: none;
+}
+.BC.editing .rail > :not(.mast) {
+    display: none;
+}
+.BC .inspector {
+    left: 0;
+    top: 88px;
+    bottom: 84px;
+    width: var(--rail);
+    padding: 0 26px;
+    color: #eeeaff;
+    scrollbar-width: thin;
+}
+.BC .inspector .scenes button {
+    max-width: none;
+}
+.BC .inspector small,
+.BC .entry,
+.BC .angles {
+    color: var(--lilac);
+}
+.BC .inspector .place {
+    color: var(--lilac);
+    border-color: var(--lilac);
+}
+.BC .inspector .publish {
+    color: var(--ink);
+}
+.BC.editing .caption {
+    display: none;
+}
+.hybrid:not(.device) #switcher {
+    left: clamp(158px, 14vw, 235px);
+    transform: translateX(-50%);
+    color: #d5c3ff;
+    border-color: #c9b5ff40;
+    background: #221e30;
+    box-shadow: none;
+}
+.hybrid #switcher [data-do='list'] {
+    padding: 0 8px;
+}
+.versions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.versions article {
+    background: #e7dfff;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.versions article + article {
+    background: #e4edcd;
+}
+.versions small {
+    margin: 0;
+}
+.versions h3 {
+    font: 650 18px Space;
+    margin: 6px 0 12px;
+}
+@media (max-height: 680px) {
+    .rail {
+        padding: 15px 22px 73px;
+        gap: 13px;
+    }
+    .cover h1 {
+        font-size: min(20cqw, 10vh);
+    }
+    .cuts button {
+        padding: 9px 0;
+    }
+    .hybrid #switcher {
+        bottom: 11px;
+    }
+    .BC .inspector {
+        top: 67px;
+        bottom: 67px;
+    }
+}
+@media (max-width: 820px) {
+    .hybrid:not(.device) #switcher {
+        left: 50%;
+        bottom: 10px;
+    }
+}
+@container hybrid (max-width:820px) {
+    .BC .rail {
+        inset: 0;
+        width: 100%;
+        padding: 0;
+        display: block;
+    }
+    .BC .mast {
+        position: absolute;
+        inset: 10px 18px auto;
+    }
+    .BC .brand {
+        font-size: 18px;
+    }
+    .BC .archive {
+        font-size: 11px;
+        padding: 6px 10px;
+    }
+    .BC .cover {
+        position: absolute;
+        top: 55px;
+        left: 18px;
+        right: 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        flex-direction: row-reverse;
+    }
+    .BC .cover h1 {
+        font-size: clamp(28px, 9cqw, 45px);
+        margin: 0;
+    }
+    .BC .cover small {
+        font-size: 9px;
+        max-width: 109px;
+        line-height: 1.5;
+    }
+    .BC:not(.clean) #stage {
+        inset: 106px 10px 205px;
+        border-radius: 16px;
+    }
+    .device .BC:not(.clean) #stage {
+        bottom: 141px;
+    }
+    .BC .chart {
+        position: absolute;
+        bottom: 80px;
+        width: 32%;
+        left: 14px;
+        height: 108px;
+        min-height: 0;
+        border-radius: 9px;
+    }
+    .device .BC .chart,
+    .device .BC .cuts {
+        bottom: 16px;
+    }
+    .BC .windrose {
+        font-size: 17px;
+        top: 5px;
+        left: 6px;
+    }
+    .BC .chart small,
+    .BC .locator,
+    .BC .cuts .serial {
+        display: none;
+    }
+    .BC .chart button {
+        width: 27px;
+        height: 27px;
+        font-size: 11px;
+    }
+    .BC .cuts {
+        position: absolute;
+        bottom: 80px;
+        right: 16px;
+        width: calc(68% - 44px);
+    }
+    .BC .cuts button {
+        height: 54px;
+        gap: 10px;
+    }
+    .BC .cuts strong {
+        font-size: 15px;
+    }
+    .BC .cuts img {
+        width: 45px;
+        height: 32px;
+    }
+    .BC header {
+        top: 12px;
+        right: 12px;
+        left: auto;
+    }
+    .BC .tools {
+        right: 12px;
+        top: 29%;
+    }
+    .BC .caption {
+        bottom: 23px;
+        left: 14px;
+        gap: 3px;
+    }
+    .BC .caption strong {
+        font-size: clamp(23px, 7.2cqw, 40px);
+    }
+    .BC .caption small {
+        font-size: 9px;
+    }
+    .BC .dial {
+        bottom: 16px;
+        right: 14px;
+        width: 43%;
+        gap: 6px;
+    }
+    .BC .dial .degrees {
+        font-size: 11px;
+    }
+    .BC .sign {
+        font-size: 12px;
+    }
+    .BC .ring {
+        width: 40px;
+        height: 40px;
+    }
+    .BC .turn {
+        bottom: 23%;
+    }
+    .BC .back {
+        top: 12px;
+        left: 12px;
+        transform: none;
+        font-size: 11px;
+        height: 40px;
+        padding: 0 12px;
+    }
+    .BC.editing .mast {
+        display: none;
+    }
+    .BC.editing .dial {
+        display: none;
+    }
+}

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+    viewBox="0 0 1120 300" role="img" aria-labelledby="title description">
+    <title id="title">MoonLand · Meridian</title>
+    <desc id="description">A lime path crosses a lilac contour map from the Sun Deck to the Overlook.</desc>
+    <defs>
+        <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r=".85" fill="#312045" opacity=".32"/>
+        </pattern>
+        <path id="coast" d="M0 -50C200 80-70 132 42 207S80 306 50 354"/>
+        <g id="slope">
+            <use xlink:href="#coast"/>
+            <use xlink:href="#coast" x="13"/>
+            <use xlink:href="#coast" x="26"/>
+            <use xlink:href="#coast" x="39"/>
+            <use xlink:href="#coast" x="52"/>
+            <use xlink:href="#coast" x="65"/>
+        </g>
+        <clipPath id="frame"><rect width="1120" height="300" rx="22"/></clipPath>
+        <clipPath id="map"><rect x="601" y="14" width="505" height="272" rx="14"/></clipPath>
+    </defs>
+    <g clip-path="url(#frame)" font-family="Arial, Helvetica, sans-serif">
+        <rect width="1120" height="300" fill="#15131d"/>
+        <g transform="translate(38 33)" fill="#c9b5ff">
+            <circle cx="21" cy="19" r="15"/>
+            <path d="M8 14C-12 32 8 35 28 22 43 13 44 6 32 9" fill="none" stroke="#c9b5ff" stroke-width="2"/>
+            <path d="M7 25Q20 25 36 13" fill="none" stroke="#15131d" stroke-width="2.5"/>
+            <text x="53" y="27" font-weight="bold" font-size="26" letter-spacing="-1" fill="#f5f1ff">MoonLand</text>
+        </g>
+        <text x="33" y="201" font-size="108" font-weight="900" letter-spacing="-6" fill="#c9b5ff">MERIDIAN</text>
+        <g font-family="monospace" font-size="15" fill="#d5ff68" letter-spacing="2">
+            <text x="42" y="256">360° TOUR STUDIO</text>
+            <text x="552" y="256" text-anchor="end">EST. 2018</text>
+        </g>
+        <g clip-path="url(#map)">
+            <rect x="601" width="520" height="300" fill="#c9b5ff"/>
+            <path d="M987 -28C1203 71 933 134 1030 208S1008 285 996 317H1140V-28" fill="#a187dc"/>
+            <g stroke="#352456" stroke-opacity=".34" fill="none">
+                <use xlink:href="#slope" x="513"/>
+                <use xlink:href="#slope" x="591"/>
+                <use xlink:href="#slope" x="669"/>
+                <use xlink:href="#slope" x="747"/>
+                <use xlink:href="#slope" x="825"/>
+                <use xlink:href="#slope" x="903"/>
+            </g>
+            <rect x="601" width="520" height="300" fill="url(#dots)"/>
+            <path d="M714 193L762 46Q836 55 870 129Z" fill="#d5ff68" opacity=".72"/>
+            <path d="M714 193C872 197 843 86 965 86" fill="none" stroke="#15131d" stroke-width="3" stroke-dasharray="6 6"/>
+            <g fill="#15131d" stroke="#15131d">
+                <circle cx="714" cy="193" r="29" fill="none" stroke-width="2"/>
+                <circle cx="714" cy="193" r="23" fill="#d5ff68"/>
+                <circle cx="965" cy="86" r="23"/>
+                <path d="M628 53h28m-14-14v28m-10-24 20 20m-20 0 20-20" stroke-width="2"/>
+            </g>
+            <g font-family="monospace" font-weight="bold" font-size="17" fill="#15131d" text-anchor="middle">
+                <text x="714" y="199">01</text>
+                <text x="965" y="92" fill="#f5f1ff">02</text>
+                <text x="714" y="248">SUN DECK</text>
+                <text x="965" y="139">OVERLOOK</text>
+            </g>
+        </g>
+    </g>
+</svg>

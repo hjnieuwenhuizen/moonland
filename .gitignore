@@ -25,3 +25,11 @@ dist/
 build/
 coverage/
 .DS_Store
+
+# Offline migration and private libraries belong outside the checkout
+*.sqlite*
+inventory.json
+review.json
+checksums.json
+*.local.md
+*.local/
