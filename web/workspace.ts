@@ -10,6 +10,8 @@ import {
     type Tour,
 } from '../domain/tour.ts'
 import { id, owner, studio, library, previewLink, tourPath, unpublish } from './api.ts'
+import { LocalDepth } from './local-depth.ts'
+import { fitChanges } from './depth.ts'
 import { useCamera } from './camera.ts'
 
 type Panel =
@@ -28,6 +30,16 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
     const [panel, setPanel] = useState<Panel | null>(null)
     const [pin, setPin] = useState<Pin | null>(null)
     const [saving, setSaving] = useState(false)
+    const [depthStatus, setDepthStatus] = useState('')
+    const [fitting, setFitting] = useState(false)
+    const depth = useRef<LocalDepth | null>(null)
+    const engine = () => (depth.current ??= new LocalDepth())
+    const skipDepth = () => {
+        depth.current?.close()
+        depth.current = null
+        setDepthStatus('')
+    }
+    useEffect(() => () => depth.current?.close(), [])
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
     const [live, setLive] = useState(projects.find((p) => p.id === id)?.live)
@@ -69,12 +81,49 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
             lock.current = false
         }
     }
+    async function prepareWalks(next: Tour, retry = false) {
+        const local = engine()
+        try {
+            return await fitChanges(
+                tour,
+                next,
+                (asset) => {
+                    setFitting(true)
+                    return local.predict(asset)
+                },
+                retry,
+            )
+        } finally {
+            setFitting(false)
+        }
+    }
+    async function warmDepth(scenes: Scene[]) {
+        const local = engine()
+        try {
+            for (const [index, scene] of scenes.entries()) {
+                if (local !== depth.current) return
+                setDepthStatus('Local depth · ' + (index + 1) + '/' + scenes.length)
+                await local.predict(scene.asset)
+            }
+        } catch {
+            // Saving a hotspot will retry if the initial warm-up failed.
+        } finally {
+            if (local === depth.current) setDepthStatus('')
+        }
+    }
     async function persist(next: Tour) {
-        const updated = await library.save(revision, next)
+        const result = await prepareWalks(next)
+        const updated = await library.save(revision, result.tour)
         setVersion(updated)
         setPanel(null)
         setPlacing(false)
-        setMessage('Draft saved')
+        setMessage(
+            result.skipped
+                ? 'Saved with standard movement'
+                : result.fitted
+                  ? 'Saved · Local depth applied'
+                  : 'Draft saved',
+        )
         return updated
     }
     const save = (next: Tour) =>
@@ -138,6 +187,7 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
                 scenes: [...tour.scenes, ...additions],
                 entry: tour.entry ?? additions[0].id,
             })
+            void warmDepth(additions)
             await camera.visit(updated.tour.scenes[tour.scenes.length])
         })
     }
@@ -158,8 +208,16 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
         })
     const publish = () =>
         run(async () => {
-            await library.publish(revision)
-            setLive(revision)
+            const result = await prepareWalks(tour, true)
+            let publishing = revision
+            if (result.fitted) {
+                const updated = await library.save(revision, result.tour)
+                setVersion(updated)
+                publishing = updated.revision
+            }
+            await library.publish(publishing)
+            setLive(publishing)
+            if (result.skipped) setMessage('Some links use standard movement')
             setPanel('published')
         })
     const revoke = () =>
@@ -187,6 +245,9 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
         panel,
         pin,
         saving,
+        fitting,
+        skipDepth,
+        depthStatus,
         message,
         error,
         live,

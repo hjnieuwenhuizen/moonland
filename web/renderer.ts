@@ -199,12 +199,16 @@ export class Panorama {
         const current = this.scene
         const linked = bearing !== undefined && current !== undefined
         const aligned = linked && current.heading !== null && next.heading !== null
-        const arrival = aligned ? this.camera : { ...next.start }
+        const path = linked && motion === 'walk' ? planWalk(current, next, bearing) : undefined
+        const arrival = aligned
+            ? this.camera
+            : path?.turn !== undefined
+              ? { yaw: wrap(this.camera.yaw + path.turn), pitch: this.camera.pitch }
+              : { ...next.start }
         if (linked && this.source !== texture && motion !== 'instant') {
             // Uncalibrated pairs land on the author's chosen frame.
             const offset = (next.heading ?? 0) + arrival.yaw - this.camera.yaw
             const proxy = motion === 'ground' && aligned ? (current.id === 'deck' ? 1 : 2) : 0
-            const path = motion === 'walk' ? planWalk(current, next, bearing) : undefined
             const { gl, uniforms: u } = this
             gl.uniform1f(u.course, (path?.bearing ?? bearing) * rad)
             gl.uniform1f(u.ground, proxy)

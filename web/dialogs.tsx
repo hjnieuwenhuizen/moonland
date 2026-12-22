@@ -37,7 +37,16 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
     const content = (title: string, body: JSX.Element) => (
         <Modal title={title} close={() => open(null)}>
             <fieldset disabled={saving}>{body}</fieldset>
-            {saving && <p role="status">Saving…</p>}
+            {workspace.fitting ? (
+                <div role="status">
+                    <p>Fitting the walk on this device…</p>
+                    <button type="button" onClick={workspace.skipDepth}>
+                        Use standard movement
+                    </button>
+                </div>
+            ) : (
+                saving && <p role="status">Saving…</p>
+            )}
             {error && <p role="alert">{error}</p>}
         </Modal>
     )
@@ -124,8 +133,9 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                         </button>
                     ))}
                     <p>
-                        Walk through keeps your gaze steady as you move between aligned views. Unaligned
-                        links use the saved arrival view. Choose Reduced motion to skip the animation.
+                        Walk through keeps your gaze steady on aligned views and fitted return links.
+                        Other links use the saved arrival view. Choose Reduced motion to skip the
+                        animation.
                     </p>
                 </>,
             )
@@ -160,6 +170,10 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                             : browserOnly
                               ? 'Saved in this browser. Keep a backup of your originals.'
                               : 'Originals stay on this computer.'}
+                    </p>
+                    <p>
+                        Depth runs on this device. The first use downloads about 66 MB. Add a return
+                        hotspot to preserve your gaze during a walk.
                     </p>
                     <button class="primary">Add to tour</button>
                 </form>,

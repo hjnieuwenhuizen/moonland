@@ -3,11 +3,34 @@ export type Layout = 'mono' | 'top-bottom-left-first' | 'top-bottom-right-first'
 export type Destination =
     { kind: 'scene'; id: string } | { kind: 'tour'; id: string } | { kind: 'url'; url: string }
 
+interface Opening {
+    distance: number
+    halfWidth: number
+    height: number
+    radius: number
+    exposureStops?: number
+}
+
+export interface Walk {
+    bearing: number
+    turn?: number
+    length: number
+    halfWidth: number
+    ceiling: number
+    behind: number
+    ahead: number
+    startHeight: number
+    endHeight: number
+    opening?: Opening
+    duration: number
+}
+
 export interface Pin extends Pose {
     id: string
     label: string
     scale: number
     target: Destination
+    walk?: Walk
 }
 
 export interface Scene {

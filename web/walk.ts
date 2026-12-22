@@ -1,32 +1,10 @@
-import { wrap, type Scene } from '../domain/tour.ts'
+import { wrap, type Scene, type Walk } from '../domain/tour.ts'
 
-interface Opening {
-    distance: number
-    halfWidth: number
-    height: number
-    radius: number
-    exposureStops?: number
-}
-
-interface Path {
-    length: number
-    halfWidth: number
-    ceiling: number
-    behind: number
-    ahead: number
-    startHeight: number
-    endHeight: number
-    opening?: Opening
-    duration: number
-}
-
-export interface Walk extends Path {
-    bearing: number
-}
+export type { Walk } from '../domain/tour.ts'
 
 // Distances are relative to standing eye height. The box is shared by both
 // captures, so the same floor point has one position throughout the step.
-const standard: Path = {
+const standard: Omit<Walk, 'bearing'> = {
     length: 2.8,
     halfWidth: 2.4,
     ceiling: 3.4,
@@ -92,11 +70,11 @@ const paths: { from: string; to: string; path: Walk }[] = [
         path: {
             ...standard,
             bearing: 0,
-            length: 7.4,
-            halfWidth: 7,
+            length: 7.5,
+            halfWidth: 8,
             ceiling: 14,
             behind: 10,
-            ahead: 1.3,
+            ahead: 1.22,
             endHeight: 1.55,
             duration: 1020,
         },
@@ -107,22 +85,23 @@ const paths: { from: string; to: string; path: Walk }[] = [
         path: {
             ...standard,
             bearing: -12,
-            length: 3.6,
+            length: 3.72,
             halfWidth: 5,
             ceiling: 9,
             behind: 9,
-            ahead: 3.2,
+            ahead: 2.98,
             endHeight: 1.17,
             duration: 940,
         },
     },
 ]
 
-function reverse(path: Walk): Walk {
+export function reverse(path: Walk): Walk {
     const { opening } = path
     return {
         ...path,
-        bearing: wrap(path.bearing + 180),
+        bearing: wrap(path.bearing + 180 + (path.turn ?? 0)),
+        turn: path.turn === undefined ? undefined : -path.turn,
         behind: path.ahead,
         ahead: path.behind,
         startHeight: path.endHeight,
@@ -136,6 +115,10 @@ function reverse(path: Walk): Walk {
 }
 
 export function planWalk(from: Scene, to: Scene, bearing: number): Walk | undefined {
+    const pin = from.pins.find(
+        (p) => p.yaw === bearing && p.target.kind === 'scene' && p.target.id === to.id,
+    )
+    if (pin?.walk) return pin.walk
     if (from.heading === null || to.heading === null) return
     for (const entry of paths) {
         if (entry.from === from.asset && entry.to === to.asset) return entry.path

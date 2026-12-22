@@ -1,0 +1,134 @@
+import { wrap, type Pin, type Scene, type Tour, type Walk } from '../domain/tour.ts'
+import { calibrate, fitPath } from './geometry.ts'
+import { reverse } from './walk.ts'
+
+export interface Prediction {
+    data: Float32Array
+    light: Uint8Array
+}
+
+type Predict = (asset: string) => Promise<Prediction>
+
+function links(scene: Scene, id: string): Pin[] {
+    return scene.pins.filter((p) => p.target.kind === 'scene' && p.target.id === id)
+}
+
+function brightness(map: Prediction, angle: number, pitch: number): number {
+    const width = Math.sqrt(2 * map.light.length)
+    const x = Math.floor((width * (wrap(angle) + 180)) / 360)
+    const y = Math.floor((width * (90 - pitch)) / 360)
+    const values = []
+    for (let j = y - 2; j <= y + 2; j++)
+        for (let i = x - 3; i <= x + 3; i++) values.push(map.light[j * width + ((i + width) % width)])
+    return values.sort((a, b) => a - b)[values.length >> 1]
+}
+
+// Place both captures in the source frame. A return hotspot defines the
+// arriving direction when the author hasn't aligned the two panoramas.
+export function fitLink(
+    from: Scene,
+    to: Scene,
+    pin: Pin,
+    back: Pin | undefined,
+    a: Prediction,
+    b: Prediction,
+): Walk {
+    const aligned = from.heading !== null && to.heading !== null
+    const turn = aligned ? 0 : wrap((back ? back.yaw + 180 : to.start.yaw) - pin.yaw)
+    const first = from.heading ?? 0
+    const second = (to.heading ?? 0) + turn
+    const source = calibrate(a.data, first)
+    const destination = calibrate(b.data, second)
+    const opposite = back && { yaw: wrap(back.yaw - turn), pitch: back.pitch }
+    const path = fitPath(pin, opposite, source, destination)
+    if (!aligned && back) path.turn = turn
+    if (path.opening) {
+        const door = path.opening
+        const pitch = (Math.atan2(door.height * 0.55 - path.startHeight, door.distance) * 180) / Math.PI
+        const outside = brightness(a, first + path.bearing, pitch)
+        const inside = brightness(b, second + path.bearing, 0)
+        door.exposureStops = Math.min(2.5, Math.max(0, Math.log2((inside + 12) / (outside + 12)) - 0.45))
+    }
+    return path
+}
+
+function signature(scene: Scene, to: Scene, pin: Pin): string {
+    return JSON.stringify([
+        scene.asset,
+        scene.heading,
+        to.asset,
+        to.heading,
+        to.start.yaw,
+        pin.yaw,
+        pin.pitch,
+        links(to, scene.id).map((p) => [p.yaw, p.pitch]),
+    ])
+}
+
+export interface FitResult {
+    tour: Tour
+    fitted: number
+    skipped: number
+}
+
+export async function fitChanges(
+    previous: Tour,
+    next: Tour,
+    predict: Predict,
+    retry = false,
+): Promise<FitResult> {
+    const tour = structuredClone(next)
+    const old = new Map(previous.scenes.map((s) => [s.id, s]))
+    const scenes = new Map(tour.scenes.map((s) => [s.id, s]))
+    const pending = new Map<Pin, [Scene, Scene]>()
+    for (const from of tour.scenes) {
+        const before = old.get(from.id)
+        for (const pin of from.pins) {
+            const to = pin.target.kind === 'scene' && scenes.get(pin.target.id)
+            if (!to) {
+                delete pin.walk
+                continue
+            }
+            const prior = before?.pins.find((p) => p.id === pin.id)
+            const target = old.get(to.id)
+            if (
+                before &&
+                prior &&
+                target &&
+                prior.target.kind === 'scene' &&
+                prior.target.id === to.id &&
+                signature(before, target, prior) === signature(from, to, pin) &&
+                (prior.walk || !retry)
+            )
+                continue
+            delete pin.walk
+            pending.set(pin, [from, to])
+        }
+    }
+
+    let fitted = 0
+    let skipped = 0
+    let available = true
+    for (const [pin, [from, to]] of pending) {
+        const returns = links(to, from.id)
+        const back = returns.length === 1 && links(from, to.id).length === 1 ? returns[0] : undefined
+        const pair = back && pending.has(back)
+        if (pair) pending.delete(back)
+        const count = pair ? 2 : 1
+        if (!available) {
+            skipped += count
+            continue
+        }
+        try {
+            const path = fitLink(from, to, pin, back, await predict(from.asset), await predict(to.asset))
+            pin.walk = path
+            if (pair) back.walk = reverse(path)
+            fitted += count
+        } catch {
+            // A blocked runtime should cost at most one timeout per operation.
+            available = false
+            skipped += count
+        }
+    }
+    return { tour, fitted, skipped }
+}

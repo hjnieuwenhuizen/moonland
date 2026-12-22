@@ -1,3 +1,5 @@
+import { depthAssets } from './depth-assets.ts'
+import { depthURL } from '../web/depth-url.ts'
 import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -57,6 +59,28 @@ export function application(lib: Library, surface: Surface): Server {
             const api = /^\/api\/tours\/([\w-]+)\/([\w-]+)(?:\/(publish))?$/.exec(pathname)
             const page = /^\/t\/([\w-]+)\/([\w-]+)$/.exec(pathname)
             if (req.method === 'GET') {
+                if (studio && pathname.startsWith(depthURL)) {
+                    res.setHeader(
+                        'Content-Security-Policy',
+                        "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+                    )
+                    const name = pathname.slice(depthURL.length)
+                    if (name === 'worker.js') {
+                        const { code } = await transform(await read('web/depth-worker.ts'), {
+                            loader: 'ts',
+                            target: 'es2022',
+                        })
+                        return send('text/javascript', code)
+                    }
+                    const file = depthAssets.get(name)
+                    if (!file) throw absent()
+                    const type = name.endsWith('.mjs')
+                        ? 'text/javascript'
+                        : name.endsWith('.wasm')
+                          ? 'application/wasm'
+                          : 'application/octet-stream'
+                    return send(type, await read(file))
+                }
                 if (pathname === '/showcase') {
                     const pair = publishedAlias(raw)
                     if (!pair) throw absent()

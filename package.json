@@ -16,6 +16,7 @@
         "esbuild": "^0.28.2",
         "firebase": "^13.5.1",
         "idb": "^8.0.4",
+        "onnxruntime-web": "1.31.1",
         "preact": "^11.3.0",
         "sharp": "^0.35.6",
         "zod": "^4.6.7"

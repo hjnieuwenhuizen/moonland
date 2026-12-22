@@ -19,13 +19,26 @@
             {
                 "source": "**",
                 "headers": [
-                    { "key": "Cache-Control", "value": "no-store" },
                     { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
                     { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
                     { "key": "X-Frame-Options", "value": "DENY" },
                     { "key": "X-Content-Type-Options", "value": "nosniff" },
                     { "key": "Referrer-Policy", "value": "no-referrer" }
                 ]
+            },
+            {
+                "source": "!/meridian/depth/**",
+                "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+            },
+            {
+                "source": "/meridian/depth/v1/**",
+                "headers": [
+                    { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+                ]
+            },
+            {
+                "source": "/meridian/depth/v1/*.mjs",
+                "headers": [{ "key": "Content-Type", "value": "text/javascript" }]
             },
             {
                 "source": "!/meridian{,/**}",
@@ -41,7 +54,7 @@
                 "headers": [
                     {
                         "key": "Content-Security-Policy",
-                        "value": "default-src 'none'; script-src 'self' https://apis.google.com; frame-src 'self' https://moonland-prod.firebaseapp.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; font-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+                        "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com; worker-src 'self'; frame-src 'self' https://moonland-prod.firebaseapp.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com; font-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
                     }
                 ]
             }

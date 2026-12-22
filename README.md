@@ -34,10 +34,9 @@ Drag or use the arrow keys to look around. Pinch or scroll to zoom. The heading 
 ## Build a route
 
 1. Sign in to [Studio](https://moonland-prod.firebaseapp.com/meridian/studio) with an existing Google or email account registered with MoonLand. Create a tour or start with Sundowner. Use upright 2∶1 equirectangular images or 1∶1 top/bottom pairs. JPEG, PNG and WebP are supported up to 16 MiB and 90 megapixels each in the cloud studio.
-2. Face a distant landmark in each view. Under **Align heading**, set the current bearing to 0° and apply. Existing pins stay attached to the same pixels. Use **Save arrival view** for a scene without a reliable common heading.
-3. Select **Add hotspot** and point at the destination. Drag to reposition it. Link to a scene, another tour or a website. Add a return marker where you want a two-way path.
+2. Depth estimation starts on this device as you add images. For precise compass alignment, face a distant landmark in each view. Under **Align heading**, set the current bearing to 0° and apply. Existing pins stay attached to the same pixels. Use **Save arrival view** for a scene without a reliable common heading.
+3. Select **Add hotspot** and point at the destination. Drag to reposition it. Link to a scene, another tour or a website. Add a return marker for a two-way path. The pair also establishes relative heading automatically.
 4. Set the opening view, **Preview** the walk, then **Publish tour**. The viewer follows the published revision. Further saves advance only the draft.
-
 5. Copy the link and open it in a second browser. Select **Publish tour → Withdraw link** to take the tour offline. People who already downloaded a copy can keep it.
 
 > [!IMPORTANT]
@@ -81,7 +80,17 @@ These ports are unauthenticated. Keep them private. Desktop data and the hosted 
 
 The [WebGL renderer](web/renderer.ts) keeps the current image visible while it loads and decodes one neighbor. The [walking shader](web/walking-shader.ts) projects both photographs onto the same surfaces as the eye moves. [Fitted paths](web/walk.ts) add doorways in Sharivka and a rounded arch in Ballycorus. Each shape reveals the next photograph through the opening. The camera adapts to the darker chimney as you enter.
 
-Other aligned links use a standard 860 ms step along the hotspot bearing. Unaligned links use the saved arrival view and a shorter blend. Two photos cannot recover hidden surfaces. Nearby edges can stretch or double, especially across large gaps. Touch devices use up to 2K textures and desktop up to 4K. Stereo originals retain both eyes and the browser displays the left eye.
+### Automatic depth &nbsp; / &nbsp; Inside the editor
+
+| 01 &nbsp; Read the room | 02 &nbsp; Fit the step | 03 &nbsp; Share the walk |
+| --- | --- | --- |
+| [DA360 Small](https://huggingface.co/hljiang/DA360) reads a 504 × 252 copy of each panorama in a [browser worker](web/depth-worker.ts). | [Geometry fitting](web/geometry.ts) uses relative depth, floor height and hotspot directions. A skyline helps estimate the approach to a tower or low roof. | [Link parameters](web/depth.ts) travel with the revision. Viewers receive the fitted path. Depth maps stay in editor memory. |
+
+**First edit** &nbsp; The model and WebAssembly runtime total about 66 MB before compression. They load from this site when depth is needed and can be cached. Inference uses the editor’s CPU, with no AI account, tokens or paid inference requests. Normal hosting traffic and cloud image reads still count toward Firebase quotas.
+
+**Try it** &nbsp; Add two views. Set a hotspot in each pointing toward the other. Select **Preview** and walk both ways, then compare **Walk through** with **Directional glide** under **Movement**. For a closer look, open the [local comparison lab](depth-lab/README.md).
+
+**Fallback** &nbsp; Publishing retries missing paths. If the device cannot run the model or you select **Use standard movement**, aligned links use a standard step. Unaligned one-way links land on the saved arrival view. Two photos cannot recover hidden surfaces. Nearby edges can stretch or double, especially across large gaps. Touch devices use up to 2K textures and desktop up to 4K. Stereo originals retain both eyes and the browser displays the left eye.
 
 ## Source map
 
@@ -97,7 +106,7 @@ Other aligned links use a standard 860 ms step along the hotspot bearing. Unalig
 
 ## How the release stays isolated
 
-Firebase Hosting serves Meridian under `/meridian/`. The homepage redirects to the collection. Legacy tour URLs stay in [maintenance](maintenance/). The [release workflow](.github/workflows/meridian.yml) packages only the browser app, licensed assets and maintenance files. The [Hosting configuration](firebase.meridian.json) has no database, storage or functions deploy targets.
+Firebase Hosting serves Meridian under `/meridian/`. The homepage redirects to the collection. Legacy tour URLs stay in [maintenance](maintenance/). The [release workflow](.github/workflows/meridian.yml) packages the browser app, local inference runtime, licensed assets and maintenance files. The [Hosting configuration](firebase.meridian.json) has no database, storage or functions deploy targets.
 
 The [Firestore policy](firestore.meridian.rules) permits authenticated authoring only in new Meridian paths. Shared links resolve an exact publication key. Anonymous listing, draft reads, original downloads and legacy access stay denied. [Cloud Storage](storage.maintenance.rules) stays closed. The pilot stores media as immutable 512 KiB parts in Firestore. Reads scale with bytes and visit count. Removed assets and interrupted uploads can still consume storage. Use dedicated object storage and a retention policy before expanding beyond the pilot.
 

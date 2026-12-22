@@ -31,7 +31,12 @@ vec3 walk(vec3 worldRay, vec3 axis){
     float ends=max(-ray.z/(captures.z+z),ray.z/(captures.w+distance-z));
     float depth=max(max(walls,vertical),ends);
     float before=depth, after=depth;
-    float blend=smoothstep(.39,.61,travel+.13*ray.z);
+    // Shorten overlap on exposed skylines. Grass and close side detail
+    // change over later in the stride, when their projected speed peaks.
+    float outdoors=smoothstep(6.,9.,room.z);
+    float overlap=mix(.11,.062,outdoors);
+    float lead=.13*ray.z*(1.-outdoors*smoothstep(.02,.45,-ray.y));
+    float blend=smoothstep(.5-overlap,.5+overlap,travel+lead);
     float adaptation=1.;
 
     if(opening.x>0.){

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Depth lab · MoonLand</title>
+        <link rel="icon" href="/moon.svg" />
+        <link rel="stylesheet" href="/style.css" />
+        <script type="module" src="/depth-lab/control.ts"></script>
+    </head>
+    <body>
+        <main>
+            <header>
+                <div class="logo"><img src="/moon.svg" alt="" />MoonLand <span>Depth lab</span></div>
+                <nav id="tours" aria-label="Demo tour"></nav>
+                <small class="status">Local · DA360 Small</small>
+            </header>
+            <section class="heading">
+                <h1 id="route">Loading route</h1>
+                <div id="modes" class="switch" aria-label="Display mode">
+                    <button data-mode="pair" aria-pressed="true">Compare</button>
+                    <button data-mode="current">Current</button>
+                    <button data-mode="estimated">AI depth</button>
+                    <button data-mode="depth">Maps</button>
+                </div>
+            </section>
+            <section id="viewport" data-mode="pair">
+                <canvas
+                    aria-label="Panorama comparison. Drag or use arrow keys to look around."
+                    tabindex="0"
+                ></canvas>
+                <span id="first" class="tag">A · Current</span>
+                <span id="second" class="tag">B · AI depth</span>
+                <div class="division"></div>
+                <output id="message">Preparing panoramas…</output>
+                <button id="center" title="Reset view">⌖ &nbsp; Center</button>
+            </section>
+            <div id="transport">
+                <button id="play">▶ &nbsp; Play walk</button>
+                <input
+                    aria-label="Walk progress"
+                    type="range"
+                    id="timeline"
+                    min="0"
+                    max="1000"
+                    value="0"
+                />
+                <output id="percent">0%</output>
+                <button id="reverse">⇄ &nbsp; Reverse</button>
+                <button id="loop" aria-pressed="false">↻ &nbsp; Loop</button>
+                <select id="speed" aria-label="Playback speed">
+                    <option value="1">1× speed</option>
+                    <option value=".5" selected>0.5× speed</option>
+                    <option value=".25">0.25× speed</option>
+                </select>
+            </div>
+            <div class="details">
+                <nav id="links" aria-label="Select a walk"></nav>
+                <p id="note" aria-live="polite"></p>
+            </div>
+            <footer>
+                <span
+                    >Drag to look around &nbsp; · &nbsp; Space to play &nbsp; · &nbsp; Scrub to
+                    inspect</span
+                ><span>Same photos &nbsp; / &nbsp; Same timing</span>
+            </footer>
+        </main>
+    </body>
+</html>

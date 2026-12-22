@@ -34,6 +34,8 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
         placing,
         panel,
         saving,
+        fitting,
+        depthStatus,
         message,
         error,
         live,
@@ -98,7 +100,12 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                     {studio ? (
                         <span>
                             {browserOnly ? 'This browser · ' : cloud ? 'Cloud · ' : ''}
-                            {saving ? 'Saving…' : live === revision ? 'Published' : 'Draft'} · {revision}
+                            {fitting
+                                ? 'Fitting depth…'
+                                : saving
+                                  ? 'Saving…'
+                                  : depthStatus || (live === revision ? 'Published' : 'Draft')}{' '}
+                            · {revision}
                         </span>
                     ) : gallery ? (
                         <a href={studioURL}>Open studio ↗</a>
@@ -132,11 +139,7 @@ function Meridian({ initial, projects }: { initial: Edition; projects: Listing[]
                             {editing ? 'Draft' : studio ? 'Preview' : '360° Tour'}
                         </small>
                         {hint && hint.asset === scene?.asset && camera.pose.pitch < 60 && (
-                            <button
-                                class="edit"
-                                disabled={busy}
-                                onClick={() => camera.face(hint.pose)}
-                            >
+                            <button class="edit" disabled={busy} onClick={() => camera.face(hint.pose)}>
                                 <Icon name="up" /> {hint.label}
                             </button>
                         )}

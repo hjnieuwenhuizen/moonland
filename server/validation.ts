@@ -20,11 +20,42 @@ const target = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('tour'), id: identifier }),
     z.object({ kind: z.literal('url'), url }),
 ])
+const dimension = z.number().min(0.1).max(32)
+const walk = z
+    .object({
+        bearing: yaw,
+        turn: yaw.optional(),
+        length: dimension,
+        halfWidth: dimension,
+        behind: dimension,
+        ahead: dimension,
+        ceiling: dimension,
+        startHeight: dimension,
+        endHeight: dimension,
+        duration: z.number().min(700).max(1200),
+        opening: z
+            .object({
+                distance: dimension,
+                halfWidth: dimension,
+                height: dimension,
+                radius: z.number().min(0).max(2),
+                exposureStops: z.number().min(-3).max(3).optional(),
+            })
+            .optional(),
+    })
+    .refine((path) => {
+        const door = path.opening
+        return (
+            path.ceiling > Math.max(path.startHeight, path.endHeight) + 0.05 &&
+            (!door || (door.distance < path.length - 0.05 && door.radius <= door.halfWidth))
+        )
+    })
 const pin = pose.extend({
     id: identifier,
     label: z.string().max(100),
     scale: z.number().positive().max(100),
     target,
+    walk: walk.optional(),
 })
 const scene = z.object({
     id: identifier,

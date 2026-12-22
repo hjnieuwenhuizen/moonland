@@ -13,6 +13,7 @@ import {
     Bytes,
     writeBatch,
 } from 'firebase/firestore/lite'
+import { fitPath } from '../web/geometry.ts'
 import { cloudStore } from './cloud-store.ts'
 import type { Edition } from '../domain/tour.ts'
 
@@ -85,6 +86,22 @@ test(
             layout: 'mono',
             start: { yaw: 0, pitch: 0 },
         })
+        const walk = fitPath(
+            { yaw: 14, pitch: -10 },
+            undefined,
+            () => 3,
+            () => 4,
+        )
+        tour.scenes.push({ ...tour.scenes[0], id: 'garden', pins: [] })
+        tour.scenes[0].pins.push({
+            id: 'out',
+            target: { kind: 'scene', id: 'garden' },
+            label: '',
+            scale: 1,
+            yaw: 14,
+            pitch: -10,
+            walk,
+        })
         await editor.save(1, tour)
         await assert.rejects(editor.save(1, tour), /changed/)
         await assert.rejects(
@@ -92,6 +109,7 @@ test(
             { code: 'permission-denied' },
         )
         await editor.publish(2)
+        assert.deepEqual((await viewer.read()).tour.scenes[0].pins[0].walk, walk)
         assert.equal((await viewer.read()).tour.title, 'Sun')
         assert.equal((await viewer.media(asset, 'large')).size, 3)
         await assert.rejects(getDoc(doc(visitor.db, path + 'original-0')), { code: 'permission-denied' })

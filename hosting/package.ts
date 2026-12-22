@@ -1,5 +1,7 @@
-import { build } from 'esbuild'
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { depthAssets } from '../server/depth-assets.ts'
+import { depthURL } from '../web/depth-url.ts'
+import { build, transform } from 'esbuild'
+import { readFile, copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Library } from '../server/store.ts'
@@ -18,6 +20,15 @@ try {
     await mkdir(output + '/photos')
     await mkdir(output + '/fonts')
     await mkdir(output + '/gallery')
+    const depth = 'dist' + depthURL
+    await mkdir(depth, { recursive: true })
+    for (const [name, path] of depthAssets) await copyFile(path, depth + name)
+    const worker = await transform(await readFile('web/depth-worker.ts'), {
+        loader: 'ts',
+        target: 'es2022',
+        minify: true,
+    })
+    await writeFile(depth + 'worker.js', worker.code)
     for (const { edition, cover } of exhibits) {
         const assets = [imageURL(cover, 'cover')]
         for (const { asset } of edition.tour.scenes) {
@@ -66,7 +77,6 @@ try {
                         path: resolve('hosting/adapter.ts'),
                     }))
                     context.onLoad({ filter: /\/web\/style\.css$/ }, async (args) => {
-                        const { readFile } = await import('node:fs/promises')
                         const css =
                             (await readFile(args.path, 'utf8')) +
                             '\n' +

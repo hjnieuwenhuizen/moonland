@@ -33,3 +33,5 @@ review.json
 checksums.json
 *.local.md
 *.local/
+
+__pycache__/

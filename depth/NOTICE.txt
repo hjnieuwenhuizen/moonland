@@ -1,0 +1,14 @@
+MoonLand Meridian | Local depth estimation
+
+DA360 Small by Insta360 Research Team
+https://huggingface.co/hljiang/DA360
+https://github.com/antigravity-tech/DA360
+Model weights under Apache License 2.0. Implementation under MIT.
+Modified for MoonLand: fixed 504 x 252 ONNX export, float16 storage for
+large parameters, float32 execution. See depth-lab/export.py.
+Source checkpoint SHA-256
+cba5dfeeb2199b4a7089a98ce08c7506c1e5ea12b22c3e4ad51cbdb15150dd74
+
+ONNX Runtime Web 1.31.1 by Microsoft Corporation
+https://github.com/microsoft/onnxruntime
+See ORT-MIT.txt and ORT-Notices.txt.
