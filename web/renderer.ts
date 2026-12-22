@@ -1,5 +1,5 @@
 import { wrap, type Pose, type Scene } from '../domain/tour.ts'
-import { eyePosition, planWalk, previousWalk, type Walk } from './walk.ts'
+import { eyePosition, planWalk, previousWalk, thresholdProgress, type Walk } from './walk.ts'
 import { walkingShader } from './walking-shader.ts'
 
 export const rad = Math.PI / 180
@@ -104,6 +104,7 @@ export class Panorama {
             'room',
             'captures',
             'exposureStops',
+            'reveal',
             'opening',
             'course',
             'beforeImage',
@@ -213,8 +214,11 @@ export class Panorama {
             const { gl, uniforms: u } = this
             gl.uniform1f(u.course, (path?.bearing ?? bearing) * rad)
             gl.uniform1f(u.ground, proxy)
+            const fitted = motion === 'walk' && path?.opening
+            gl.uniform1f(u.reveal, fitted ? 0.44 : 0.65)
             this.setGeometry(path)
             await this.animate(path?.duration ?? (aligned ? 680 : 390), (t) => {
+                if (path && fitted) t = thresholdProgress(path, t)
                 if (path) gl.uniform3f(u.position, ...eyePosition(path, t))
                 this.draw(t, arrival.pitch, offset)
             })

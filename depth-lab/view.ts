@@ -1,6 +1,6 @@
 import { type Pose, type Scene } from '../domain/tour.ts'
 import { walkingShader } from '../web/walking-shader.ts'
-import { eyePosition, type Walk } from '../web/walk.ts'
+import { eyePosition, thresholdProgress, type Walk } from '../web/walk.ts'
 
 const vertex = `#version 300 es
 out vec2 screen;
@@ -187,10 +187,13 @@ export class Comparison {
                 ((image.heading ?? 0) + (maps && i === 1 ? offset : 0)) * rad,
                 ((to.heading ?? 0) + offset) * rad,
             )
-            gl.uniform1f(u.travel, t)
+            const fitted = path && path === frame.estimated
+            const travel = fitted ? thresholdProgress(path, t) : t
+            gl.uniform1f(u.reveal, fitted ? 0.44 : 0.65)
+            gl.uniform1f(u.travel, travel)
             gl.uniform1f(u.course, (path?.bearing ?? frame.bearing) * rad)
             if (path) {
-                gl.uniform3f(u.position, ...eyePosition(path, t))
+                gl.uniform3f(u.position, ...eyePosition(path, travel))
                 gl.uniform3f(u.room, path.length, path.halfWidth, path.ceiling)
                 gl.uniform4f(u.captures, path.startHeight, path.endHeight, path.behind, path.ahead)
                 const door = path.opening

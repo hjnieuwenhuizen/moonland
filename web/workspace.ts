@@ -12,7 +12,7 @@ import {
 } from '../domain/tour.ts'
 import { cloud, id, owner, studio, library, previewLink, tourPath, unpublish } from './api.ts'
 import { LocalDepth } from './local-depth.ts'
-import { fitChanges } from './depth.ts'
+import { fitChanges, type Refit } from './depth.ts'
 import { useCamera } from './camera.ts'
 
 type Panel =
@@ -32,7 +32,7 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
     const [pin, setPin] = useState<Pin | null>(null)
     const [saving, setSaving] = useState(false)
     const [depthStatus, setDepthStatus] = useState('')
-    const [fitting, setFitting] = useState(false)
+    const [fitting, setFitting] = useState<'fit' | 'refit' | null>(null)
     const depth = useRef<LocalDepth | null>(null)
     const engine = () => (depth.current ??= new LocalDepth())
     const skipDepth = () => {
@@ -82,21 +82,21 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
             lock.current = false
         }
     }
-    async function prepareWalks(next: Tour, retry = false) {
+    async function prepareWalks(next: Tour, retry: boolean | Refit = false) {
         const local = engine()
         try {
             return await fitChanges(
                 tour,
                 next,
                 (asset) => {
-                    setFitting(true)
+                    setFitting(typeof retry === 'object' ? 'refit' : 'fit')
                     return local.predict(asset)
                 },
                 retry,
                 cloud ? cloudManifestBytes : undefined,
             )
         } finally {
-            setFitting(false)
+            setFitting(null)
         }
     }
     async function warmDepth(scenes: Scene[]) {
@@ -113,8 +113,9 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
             if (local === depth.current) setDepthStatus('')
         }
     }
-    async function persist(next: Tour) {
-        const result = await prepareWalks(next)
+    async function persist(next: Tour, refit?: Refit) {
+        const result = await prepareWalks(next, refit)
+        if (refit && result.skipped) throw Error('Could not refit this walk. Your draft is unchanged.')
         const updated = await library.save(revision, result.tour)
         setVersion(updated)
         setPanel(null)
@@ -128,12 +129,12 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
         )
         return updated
     }
-    const save = (next: Tour) =>
+    const save = (next: Tour, refit?: Refit) =>
         run(async () => {
-            await persist(next)
+            await persist(next, refit)
         })
-    function updateScene(next: Scene) {
-        void save({ ...tour, scenes: tour.scenes.map((s) => (s.id === next.id ? next : s)) })
+    function updateScene(next: Scene, refit?: Refit) {
+        void save({ ...tour, scenes: tour.scenes.map((s) => (s.id === next.id ? next : s)) }, refit)
     }
     function editPin(value: Pin) {
         setPin(value)
@@ -149,13 +150,15 @@ export function useWorkspace(initial: Edition, projects: Listing[]) {
             target: next ? { kind: 'scene', id: next.id } : { kind: 'url', url: '' },
         })
     }
-    function updatePin(value: Pin) {
+    function updatePin(value: Pin, refit = false) {
         if (!scene) return
         const pins = [...scene.pins]
         const index = pins.findIndex((pin) => pin.id === value.id)
         if (index === -1) pins.push(value)
         else pins[index] = value
-        updateScene({ ...scene, pins })
+        const target = value.target
+        const pair = refit && target.kind === 'scene' ? { from: scene.id, to: target.id } : undefined
+        updateScene({ ...scene, pins }, pair)
     }
     function navigate(next: Scene) {
         if (lock.current) return

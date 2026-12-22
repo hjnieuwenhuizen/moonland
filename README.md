@@ -26,7 +26,7 @@ All 12 public panoramas, including [Sundowner](https://moonland-prod.web.app/mer
 
 1. Open a tour and choose **Movement → Walk through · AI depth**. This is the default unless your device requests reduced motion.
 2. Walk to the next view and return. Choose **Movement → Previous walk** and repeat the route.
-3. Compare the roofline at Lythwood and the arch at Ballycorus. The previous version includes hand-fitted openings. Automatic estimates can miss narrow entrances.
+3. Compare the roofline at Lythwood and the arch at Ballycorus. Look at the frame as it leaves your peripheral vision. The previous version uses hand-fitted openings.
 
 ## The movement study
 
@@ -93,6 +93,8 @@ The [WebGL renderer](web/renderer.ts) keeps the current image visible while it l
 | 01 &nbsp; Read the room | 02 &nbsp; Fit the step | 03 &nbsp; Share the walk |
 | --- | --- | --- |
 | [DA360 Small](https://huggingface.co/hljiang/DA360) reads a 504 × 252 copy of each panorama in a [browser worker](web/depth-worker.ts). | [Geometry fitting](web/geometry.ts) uses relative depth, floor height and hotspot directions. A skyline helps estimate the approach to a tower or low roof. | [Link parameters](web/depth.ts) travel with the revision. Viewers receive the fitted path. Depth maps stay in editor memory. |
+
+**Narrow passages** &nbsp; Place a hotspot inside the opening on each side. Meridian [checks the frame](web/openings.ts) against relative depth and brightness edges, traces the top of the opening, and eases the camera through the crossing. The hotspot editor shows **Doorway**, **Arch** or **Open walk**. Use **Save and refit walk** on an existing link to refresh both directions, then preview before republishing. Strong reflections, a blocked view or a missing return marker can prevent detection.
 
 **First edit** &nbsp; The model and WebAssembly runtime total about 66 MB before compression. They load from this site when depth is needed and can be cached. Inference uses the editor’s CPU, with no AI account, tokens or paid inference requests. Normal hosting traffic and cloud image reads still count toward Firebase quotas.
 

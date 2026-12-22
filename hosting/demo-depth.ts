@@ -73,7 +73,11 @@ export async function fitDemos(sample: Edition): Promise<Record<string, Edition>
             const links = demos[edition.id].tour.scenes.flatMap((scene) =>
                 scene.pins.filter((pin) => pin.walk),
             )
-            console.log(`DA360 · ${edition.id} · ${cache.size} panoramas · ${links.length} fitted links`)
+            const openings = links.filter((pin) => pin.walk?.opening)
+            const arches = openings.filter((pin) => pin.walk?.opening?.radius)
+            console.log(
+                `DA360 · ${edition.id} · ${cache.size} panoramas · ${links.length} fitted links · ${openings.length - arches.length} doorways · ${arches.length} arches (both directions)`,
+            )
         }
         return demos
     } finally {

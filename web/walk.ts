@@ -130,6 +130,18 @@ export function previousWalk(from: Scene, to: Scene, bearing: number): Walk | un
     return { ...standard, bearing }
 }
 
+// Ease the stride as the frame passes the camera. The threshold stays at
+// the same instant and the return walk follows the exact inverse curve.
+export function thresholdProgress(path: Walk, progress: number): number {
+    if (!path.opening) return progress
+    const crossing = path.opening.distance / path.length
+    const span = Math.min(0.28, crossing, 1 - crossing)
+    const offset = progress - crossing
+    if (Math.abs(offset) >= span) return progress
+    const weight = 1 - (offset / span) ** 2
+    return progress - 0.42 * offset * weight ** 2
+}
+
 export function eyePosition(path: Walk, progress: number): [number, number, number] {
     const phase = Math.PI * progress
     const envelope = Math.sin(phase) ** 2

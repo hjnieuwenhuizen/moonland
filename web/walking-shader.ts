@@ -2,7 +2,7 @@
 export const walkingShader = `
 uniform vec3 position, room;
 uniform vec4 captures, opening;
-uniform float exposureStops;
+uniform float exposureStops, reveal;
 
 vec3 sampleMoving(sampler2D tex, vec3 ray, vec3 axis, float offset, float blur){
     vec3 center=samplePano(tex, ray, offset);
@@ -54,10 +54,10 @@ vec3 walk(vec3 worldRay, vec3 axis){
         float through=plane>0.?aperture(position.xy+ray.xy/plane):0.;
         if(gap>0.){
             before=max(depth,plane);
-            blend=through*smoothstep(0.,.65,z/opening.x);
+            blend=through*smoothstep(0.,reveal,z/opening.x);
         }else{
             after=max(depth,plane);
-            blend=1.-through*smoothstep(0.,.65,(distance-z)/(distance-opening.x));
+            blend=1.-through*smoothstep(0.,reveal,(distance-z)/(distance-opening.x));
         }
     }
 

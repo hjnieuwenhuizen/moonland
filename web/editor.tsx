@@ -56,11 +56,15 @@ export function PinForm({
     tour: Tour
     scene: Scene
     others: Listing[]
-    save: (pin: Pin) => void
+    save: (pin: Pin, refit: boolean) => void
     remove?: () => void
 }): JSX.Element {
     const [kind, setKind] = useState(pin.target.kind)
     const [destination, setDestination] = useState(pin.target.kind === 'url' ? '' : pin.target.id)
+    const walk =
+        kind === 'scene' && pin.target.kind === 'scene' && pin.target.id === destination
+            ? pin.walk
+            : undefined
     const choices = kind === 'scene' ? tour.scenes.filter((s) => s.id !== scene.id) : others
     return (
         <form
@@ -69,7 +73,10 @@ export function PinForm({
                 const data = new FormData(e.currentTarget)
                 const value = String(data.get('destination')).trim()
                 const target: Destination = kind === 'url' ? { kind, url: value } : { kind, id: value }
-                save({ ...pin, label: String(data.get('label')).trim(), target })
+                save(
+                    { ...pin, label: String(data.get('label')).trim(), target },
+                    e.submitter?.getAttribute('name') === 'refit',
+                )
             }}
         >
             <label>
@@ -128,12 +135,21 @@ export function PinForm({
             </label>
             {kind === 'scene' && (
                 <p>
-                    {pin.walk && pin.target.kind === 'scene' && pin.target.id === destination
-                        ? 'Local depth applied · ' + (pin.walk.duration / 1000).toFixed(2) + ' s walk'
+                    {walk
+                        ? 'Local depth · ' +
+                          (walk.opening ? (walk.opening.radius ? 'Arch' : 'Doorway') : 'Open walk') +
+                          ' · ' +
+                          (walk.duration / 1000).toFixed(2) +
+                          ' s'
                         : 'Depth is fitted on this device. Add a return hotspot to align the walk both ways.'}
                 </p>
             )}
             <button class="primary">Save hotspot</button>
+            {walk && (
+                <button name="refit" type="submit">
+                    Save and refit walk
+                </button>
+            )}
             {remove && (
                 <button type="button" class="danger" onClick={remove}>
                     Remove hotspot

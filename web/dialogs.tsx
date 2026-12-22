@@ -44,7 +44,7 @@ export function Dialogs({ workspace }: { workspace: Workspace }): JSX.Element | 
                 <div role="status">
                     <p>Fitting the walk on this device…</p>
                     <button type="button" onClick={workspace.skipDepth}>
-                        Use standard movement
+                        {workspace.fitting === 'refit' ? 'Cancel refit' : 'Use standard movement'}
                     </button>
                 </div>
             ) : (

@@ -92,3 +92,15 @@ test('limited manifest space preserves the tour without splitting a reciprocal p
     const fitted = await fitChanges(tour, tour, predict, true, bytes + 1000)
     assert.equal(fitted.fitted, 2)
 })
+
+test('explicit refit replaces both directions and leaves the source revision untouched', async () => {
+    const tour = fixture()
+    const { tour: draft } = await fitChanges(tour, tour, predict, true)
+    const [a, b] = draft.scenes
+    a.pins[0].walk!.duration = 1111
+    b.pins[0].walk!.duration = 1111
+    const result = await fitChanges(draft, draft, predict, { from: b.id, to: a.id })
+    assert.equal(result.fitted, 2)
+    for (const scene of result.tour.scenes) assert.notEqual(scene.pins[0].walk!.duration, 1111)
+    assert.equal(a.pins[0].walk!.duration, 1111)
+})

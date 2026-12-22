@@ -1,5 +1,6 @@
 import { wrap, type Pin, type Scene, type Tour, type Walk } from '../domain/tour.ts'
 import { calibrate, fitPath } from './geometry.ts'
+import { luminance, refineOpening } from './openings.ts'
 import { reverse } from './walk.ts'
 
 export interface Prediction {
@@ -40,14 +41,30 @@ export function fitLink(
     const source = calibrate(a.data, first)
     const destination = calibrate(b.data, second)
     const opposite = back && { yaw: wrap(back.yaw - turn), pitch: back.pitch }
-    const path = fitPath(pin, opposite, source, destination)
+    let path = fitPath(pin, opposite, source, destination)
+    if (back) {
+        path = refineOpening(
+            path,
+            source,
+            destination,
+            luminance(a.light, first + path.bearing),
+            luminance(b.light, second + path.bearing + 180),
+        )
+    }
     if (!aligned && back) path.turn = turn
     if (path.opening) {
         const door = path.opening
-        const pitch = (Math.atan2(door.height * 0.55 - path.startHeight, door.distance) * 180) / Math.PI
-        const outside = brightness(a, first + path.bearing, pitch)
-        const inside = brightness(b, second + path.bearing, 0)
-        door.exposureStops = Math.min(2.5, Math.max(0, Math.log2((inside + 12) / (outside + 12)) - 0.45))
+        // Compare the light through the same opening in both directions.
+        // Compress the difference because the panorama samples are gamma encoded.
+        const pitch = (eye: number, distance: number) =>
+            (Math.atan2(door.height * 0.55 - eye, distance) * 180) / Math.PI
+        const near = brightness(a, first + path.bearing, pitch(path.startHeight, door.distance))
+        const far = brightness(
+            b,
+            second + path.bearing + 180,
+            pitch(path.endHeight, path.length - door.distance),
+        )
+        door.exposureStops = Math.min(2.5, Math.max(-2.5, 0.55 * Math.log2((far + 12) / (near + 12))))
     }
     return path
 }
@@ -65,6 +82,11 @@ function signature(scene: Scene, to: Scene, pin: Pin): string {
     ])
 }
 
+export interface Refit {
+    from: string
+    to: string
+}
+
 export interface FitResult {
     tour: Tour
     fitted: number
@@ -75,7 +97,7 @@ export async function fitChanges(
     previous: Tour,
     next: Tour,
     predict: Predict,
-    retry = false,
+    retry: boolean | Refit = false,
     budget = Infinity,
 ): Promise<FitResult> {
     const tour = structuredClone(next)
@@ -90,6 +112,10 @@ export async function fitChanges(
                 delete pin.walk
                 continue
             }
+            const refit =
+                typeof retry === 'object' &&
+                ((from.id === retry.from && to.id === retry.to) ||
+                    (from.id === retry.to && to.id === retry.from))
             const prior = before?.pins.find((p) => p.id === pin.id)
             const target = old.get(to.id)
             if (
@@ -99,7 +125,8 @@ export async function fitChanges(
                 prior.target.kind === 'scene' &&
                 prior.target.id === to.id &&
                 signature(before, target, prior) === signature(from, to, pin) &&
-                (prior.walk || !retry)
+                !refit &&
+                (prior.walk || retry !== true)
             )
                 continue
             delete pin.walk
